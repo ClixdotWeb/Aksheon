@@ -1,0 +1,665 @@
+@import "tailwindcss";
+
+/* ── House palette (CLAUDE.md §2.4) ───────────────────────────── */
+:root {
+  --house-black: #0a0807;
+  --house-ink: #16120e;
+  --house-umber: #4f3f2e;
+  --house-gold: #c9a56a;
+  --house-gold-light: #e8cf94;
+  --house-champagne: #f2e6cf;
+  --house-ivory: #faf5ea;
+  --house-border: #e2d6bf; /* hairlines on ivory (the home nav's border) */
+  /* Editorial cream band (Styling) with its text and a deep gold that passes AA on it (≈5:1). */
+  --house-parchment: #efe7da;
+  --house-umber-deep: #2a211a;
+  --house-gold-deep: #7a5c2e;
+  /* The Couture's royal scroll: deep-gold title gradient and the parchment ink. */
+  --couture-gold-deep: #8a6a2f;
+  --couture-gold: #c9a24d;
+  --couture-ink: #4a3426;
+  /* The Couture's damask backdrop: the warm ivory under the paper, and its vignette. */
+  --couture-ground: #f3ece0;
+  --couture-vignette: #785f3c;
+  /* The panelled wall of the royal-mirror photograph (the "Style it" banner's ground). */
+  --couture-wall: #55300f;
+  --couture-wall-deep: #1b0e05;
+  /* The Fit's studio (the chair-and-blazer banner): its wall, top to floor, and its floor. */
+  --fit-wall-top: #b3b3b3;
+  --fit-wall: #dadada;
+  --fit-wall-low: #e1e1e3;
+  --fit-floor: #a9a8ae;
+  --fit-floor-deep: #6b6a72;
+  /* The "New drops" lookbook: gallery wall (lighter at its centre), paper and print grey. */
+  --fit-gallery: #f2f2f1;
+  --fit-gallery-edge: #e7e7e6;
+  --fit-paper: #ffffff;
+  --fit-print: #e6e6e6;
+  /* The Earth: sage ornament lines, the olive studio ground, the crest's paper and its wax seal. */
+  --earth-sage: #8f9c78;
+  --earth-olive: #6f6d42;
+  --earth-olive-deep: #3f3f24;
+  --earth-paper: #efe9dd;
+  --earth-seal-light: #e2c487;
+  --earth-seal: #a9823f;
+  --earth-seal-deep: #5f4319;
+  /* The pale stone wall behind the branch of hanging pieces (sampled from its photographs) */
+  --earth-wall: #ddd6cf;
+  /* The tailor's still life on the home page's Style band: its studio wall, top to floor */
+  --style-wall-top: #bfb5ab;
+  --style-wall: #ccc3ba;
+  --style-wall-mid: #c9c0b8;
+  --style-wall-low: #d8d0c9;
+  --style-floor: #e5e0da;
+  /* The panelled studio of the moss-gown photograph (the "Style it" banner's ground) */
+  --earth-studio: #7c7268;
+  --earth-studio-deep: #403a33;
+  /* The Art: the storm sky of its "Style it" photograph (ivory text reads easily on it) */
+  --art-sky: #2c302a;
+  --art-sky-deep: #131613;
+
+  /* World tokens default to the house frame (themes/house.ts).
+     WorldFrame and world-scoped sections override them from /themes. */
+  --world-bg: var(--house-ivory);
+  --world-surface: #efe6d4;
+  --world-text: var(--house-ink);
+  --world-muted: #5e5448;
+  --world-accent: #7a5c2e;
+  --world-accent-alt: var(--house-gold);
+  --world-border: var(--house-border);
+  --world-font-display: var(--font-cormorant);
+  --world-font-body: var(--font-jost);
+  --world-font-label: var(--font-jost);
+  --world-font-script: var(--font-parisienne);
+  --world-duration: 700ms;
+  --world-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Components use these Tailwind utilities — never raw hex values (§11.2). */
+@theme inline {
+  --color-house-black: var(--house-black);
+  --color-house-ink: var(--house-ink);
+  --color-house-umber: var(--house-umber);
+  --color-house-gold: var(--house-gold);
+  --color-house-gold-light: var(--house-gold-light);
+  --color-house-champagne: var(--house-champagne);
+  --color-house-ivory: var(--house-ivory);
+  --color-house-parchment: var(--house-parchment);
+  --color-house-umber-deep: var(--house-umber-deep);
+  --color-house-gold-deep: var(--house-gold-deep);
+  --color-couture-gold-deep: var(--couture-gold-deep);
+  --color-couture-gold: var(--couture-gold);
+  --color-couture-ink: var(--couture-ink);
+  --color-couture-wall: var(--couture-wall);
+  --color-couture-wall-deep: var(--couture-wall-deep);
+  --color-earth-sage: var(--earth-sage);
+  --color-earth-olive: var(--earth-olive);
+  --color-earth-olive-deep: var(--earth-olive-deep);
+  --color-earth-paper: var(--earth-paper);
+  --color-earth-seal: var(--earth-seal);
+  --color-earth-seal-light: var(--earth-seal-light);
+  --color-earth-wall: var(--earth-wall);
+  --color-earth-studio: var(--earth-studio);
+  --color-earth-studio-deep: var(--earth-studio-deep);
+  --color-art-sky: var(--art-sky);
+  --color-art-sky-deep: var(--art-sky-deep);
+
+  --color-world-bg: var(--world-bg);
+  --color-world-surface: var(--world-surface);
+  --color-world-text: var(--world-text);
+  --color-world-muted: var(--world-muted);
+  --color-world-accent: var(--world-accent);
+  --color-world-accent-alt: var(--world-accent-alt);
+  --color-world-border: var(--world-border);
+
+  --font-display: var(--world-font-display);
+  --font-sans: var(--world-font-body);
+  --font-label: var(--world-font-label);
+  --font-script: var(--world-font-script);
+
+  --ease-world: var(--world-ease);
+
+  /* Entrance motion: transform + opacity only (CLAUDE.md §3.6). Reduced motion disables both. */
+  --animate-rise: rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-settle: settle 3s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Scale only: the image is visible from the first frame, so nothing flashes on load. */
+  @keyframes settle {
+    from {
+      transform: scale(1.04);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+body {
+  background: var(--world-bg);
+  color: var(--world-text);
+  font-family: var(--world-font-body);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+
+/* Small-caps label, mirrors "THE HOUSE OF AKSHAT NAIR". */
+@utility label-caps {
+  font-family: var(--world-font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.32em;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+/* Navigation link: small caps with a hairline that draws in from the left. */
+@utility nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-family: var(--world-font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.75rem;
+  color: var(--world-text);
+  transition: color var(--world-duration) var(--world-ease);
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0.2em; /* trailing letter-spacing */
+    bottom: 10px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--world-duration) var(--world-ease);
+  }
+  &:hover::after,
+  &[aria-current="page"]::after,
+  &[aria-expanded="true"]::after {
+    transform: scaleX(1);
+  }
+}
+
+/* The Couture's nav, once past the royal entrance: the home page's nav — ivory glass, ink
+   text, the house hairline. The world tokens are swapped for the house's on the header
+   itself, so the wordmark, links and icons follow (unlayered, so it outranks the utilities). */
+[data-element="couture"] header[data-nav-solid="true"] {
+  --world-bg: var(--house-ivory);
+  --world-text: var(--house-ink);
+  --world-accent: var(--house-gold-deep);
+  --world-accent-alt: var(--house-gold);
+  --world-border: var(--house-border);
+}
+
+/* The Couture's damask wallpaper, behind all content. It belongs to the page (absolute, not
+   fixed), so it scrolls with everything on it, like paper on a wall, and nothing appears to
+   float above it. Only the paper is at 60%: it sits on warm ivory, so it fades into ivory,
+   not white. Sections stay at 100%. */
+.couture-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--couture-ground);
+}
+.couture-backdrop::before,
+.couture-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.couture-backdrop::before {
+  background-image: url("/bg/damask.webp");
+  background-repeat: repeat;
+  background-size: 600px auto;
+  opacity: 0.6;
+}
+/* A very soft vignette at the sides, for depth (the wall darkens gently towards its edges). */
+.couture-backdrop::after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--couture-vignette) 15%, transparent) 0%,
+    transparent 20%,
+    transparent 80%,
+    color-mix(in srgb, var(--couture-vignette) 15%, transparent) 100%
+  );
+}
+@media (max-width: 767px) {
+  .couture-backdrop::before {
+    background-size: 400px auto;
+  }
+}
+
+/* ── The Fit: each orbit tile's gentle, independent bob (±6px) ── */
+@keyframes orbit-bob {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(6px); }
+}
+
+/* ── The folded lookbook (components/commerce/FoldedLookbookCarousel.tsx) ──
+   One strip of paper folded like an accordion: panel width (--w) and fold angle (--a) scale
+   with the screen, and panels are spaced by w·cos(a) so alternating ±a folds meet exactly at
+   each crease. Faces turned from the light darken toward the fold; a soft shadow lies on the wall. */
+.lookbook-wall {
+  --w: 230px;
+  --a: 10deg;
+  padding: 72px 0 64px;
+  background: radial-gradient(ellipse at 50% 48%, var(--fit-gallery) 0%, var(--fit-gallery) 30%, var(--fit-gallery-edge) 100%);
+}
+/* The Edit: begins on the page's white (where the orbit's dive lands) and settles into the gallery grey */
+.lookbook-wall-from-white {
+  background:
+    linear-gradient(180deg, var(--world-surface) 0%, transparent 34%),
+    radial-gradient(ellipse at 50% 60%, var(--fit-gallery) 0%, var(--fit-gallery) 30%, var(--fit-gallery-edge) 100%);
+}
+@media (min-width: 640px) {
+  .lookbook-wall {
+    --w: 290px;
+    --a: 12deg;
+  }
+}
+@media (min-width: 1024px) {
+  .lookbook-wall {
+    --w: 380px;
+    --a: 14deg;
+    padding: 96px 0 80px;
+  }
+}
+
+.lookbook-viewport {
+  margin-top: 48px;
+  perspective: 2000px;
+  overflow: hidden;
+  /* Room for the shadow on the wall and for lifted pages */
+  padding: 36px 0 72px;
+  /* Pages arrive and leave softly at the far edges */
+  mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+}
+.lookbook-track {
+  display: flex;
+  width: max-content;
+  transform-style: preserve-3d;
+  will-change: transform;
+  /* The arrows glide the strip one page: an unhurried, settling turn */
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lookbook-track { transition: none; }
+}
+
+.lookbook-panel {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--w);
+  aspect-ratio: 3 / 4.3;
+  margin-inline: calc(var(--w) * (1 - cos(var(--a))) / -2);
+  background: var(--fit-paper);
+  scroll-snap-align: center;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Mounted a little off the wall: a wide, soft shadow, deepest under the bottom edge */
+  box-shadow:
+    0 46px 52px -34px color-mix(in srgb, var(--house-black) 30%, transparent),
+    0 14px 22px -14px color-mix(in srgb, var(--house-black) 14%, transparent),
+    0 1px 2px color-mix(in srgb, var(--house-black) 6%, transparent);
+}
+/* The zigzag: odd pages turn one way, even pages the other, about their centres */
+.lookbook-odd {
+  transform: rotateY(var(--a));
+}
+.lookbook-even {
+  transform: rotateY(calc(var(--a) * -1));
+}
+a.lookbook-odd:hover,
+a.lookbook-odd:focus-visible {
+  transform: rotateY(var(--a)) translateZ(24px);
+}
+a.lookbook-even:hover,
+a.lookbook-even:focus-visible {
+  transform: rotateY(calc(var(--a) * -1)) translateZ(24px);
+}
+a.lookbook-panel:hover,
+a.lookbook-panel:focus-visible {
+  box-shadow:
+    0 58px 60px -36px color-mix(in srgb, var(--house-black) 36%, transparent),
+    0 18px 26px -16px color-mix(in srgb, var(--house-black) 16%, transparent),
+    0 1px 2px color-mix(in srgb, var(--house-black) 6%, transparent);
+}
+.lookbook-panel:focus-visible {
+  outline: 1px solid var(--house-black);
+  outline-offset: 4px;
+}
+
+/* The picture, printed on the paper: the light studio drops away into the page */
+.lookbook-photo {
+  position: absolute;
+  inset: 6% 7% 5%;
+  overflow: hidden;
+}
+.lookbook-img {
+  object-fit: contain;
+  object-position: 50% 100%;
+  mix-blend-mode: multiply;
+  filter: brightness(1.06) contrast(1.04);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+a.lookbook-panel:hover .lookbook-img,
+a.lookbook-panel:focus-visible .lookbook-img {
+  transform: scale(1.03);
+}
+/* A darker studio: a mounted print inside the page's margins, not blended into the paper */
+.lookbook-photo-print {
+  inset: 8% 9% 12%;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--house-black) 10%, transparent);
+}
+.lookbook-img-print {
+  object-fit: cover;
+  object-position: 50% 35%;
+  mix-blend-mode: normal;
+  filter: none;
+}
+/* The opening page: blank paper and a few words */
+.lookbook-intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0 13%;
+  color: var(--world-text);
+}
+.lookbook-intro-eyebrow {
+  font-family: var(--world-font-label);
+  font-size: 0.62rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--world-accent);
+}
+.lookbook-intro-title {
+  font-family: var(--world-font-body);
+  font-size: clamp(0.95rem, 1.25vw, 1.15rem);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.lookbook-intro-line {
+  font-size: clamp(0.85rem, 1.05vw, 0.98rem);
+  line-height: 1.45;
+  color: var(--world-muted);
+}
+
+/* Fold shading: the face turned from the light darkens markedly toward its receding edge;
+   the face turned to the light stays bright, with only a whisper at its crease. */
+.lookbook-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lookbook-odd .lookbook-shade {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--fit-paper) 22%, transparent) 0%,
+    transparent 30%,
+    color-mix(in srgb, var(--house-black) 5%, transparent) 62%,
+    color-mix(in srgb, var(--house-black) 16%, transparent) 100%
+  );
+}
+.lookbook-even .lookbook-shade {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--house-black) 9%, transparent) 0%,
+    color-mix(in srgb, var(--house-black) 3%, transparent) 30%,
+    transparent 60%,
+    color-mix(in srgb, var(--fit-paper) 12%, transparent) 100%
+  );
+}
+/* The crease: a fine dark line beside a hairline of light */
+.lookbook-odd .lookbook-shade::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--house-black) 12%, transparent) 50%, color-mix(in srgb, var(--fit-paper) 90%, transparent) 50%);
+}
+
+/* Name and price: on hover or focus; always (quietly) where there is no hover */
+.lookbook-label {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 32px 12px 14px;
+  text-align: center;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--fit-paper) 94%, transparent) 45%, transparent);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.4s ease-out,
+    transform 0.4s ease-out;
+}
+a.lookbook-panel:hover .lookbook-label,
+a.lookbook-panel:focus-visible .lookbook-label {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none) {
+  .lookbook-label {
+    opacity: 0.92;
+    transform: none;
+  }
+}
+.lookbook-name {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--world-text);
+}
+.lookbook-price {
+  font-size: 0.72rem;
+  color: var(--world-muted);
+}
+
+.lookbook-caption {
+  margin: 8px auto 0;
+  max-width: 26rem;
+  padding: 0 1.25rem;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--world-text);
+  opacity: 0.8;
+}
+
+/* Text link with a permanent hairline that retracts and redraws on hover. */
+@utility underline-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-family: var(--world-font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.75rem;
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0.2em;
+    bottom: 10px;
+    height: 1px;
+    background: currentColor;
+    transform-origin: right;
+  }
+  &:hover::after,
+  &:focus-visible::after {
+    animation: underline-redraw 0.9s var(--world-ease) both;
+  }
+}
+@keyframes underline-redraw {
+  0% {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+  45% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  46% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .underline-link:hover::after,
+  .underline-link:focus-visible::after {
+    animation: none;
+  }
+}
+
+/* Centred editorial section heading: caps serif. */
+@utility heading-caps {
+  font-family: var(--world-font-display);
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+}
+
+/* ── Entrance reveals (replica/recon.md S08–S10) ──────────────────────
+   Started by <Reveal> (components/motion/Reveal.tsx); pieces from <SplitText>.
+   Hidden only while [data-reveal="pending"], so first paint and no-JS show everything. */
+.rv-piece {
+  display: inline-block;
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--rv-delay, 0ms) + var(--i, 0) * var(--rv-step, 30ms));
+}
+[data-reveal="pending"] .rv-piece {
+  opacity: 0;
+  transform: translateY(0.45em);
+}
+
+/* Cards grow from their top-left corner, staggered by --i. */
+.rv-card {
+  transform-origin: 0 0;
+  transition:
+    transform 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease-out;
+  transition-delay: calc(var(--i, 0) * 170ms);
+}
+[data-reveal="pending"] .rv-card {
+  opacity: 0;
+  transform: scale(0.35);
+}
+
+/* ── The Earth ─────────────────────────────────────────────────────────
+   Breathing, organic motion (CLAUDE.md §3.3): slow rises, a frame that draws itself, a seal
+   pressed into the paper. Started by <Reveal>; hidden only while [data-reveal="pending"]. */
+.rv-rise {
+  transition:
+    opacity 1.2s cubic-bezier(0.45, 0, 0.55, 1),
+    transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--rv-delay, 0ms);
+}
+[data-reveal="pending"] .rv-rise {
+  opacity: 0;
+  transform: translateY(28px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-rise { transition: none; }
+  [data-reveal="pending"] .rv-rise { opacity: 1; transform: none; }
+}
+
+/* The olive studio ground: a soft light at its centre, darker edges, and random specks like
+   a painted felt backdrop (a 320px tile of light and dark specks). */
+.earth-felt {
+  background-color: var(--earth-olive);
+  background-image:
+    url("/assets/textures/earth/felt-grain.png"),
+    radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--earth-paper) 14%, transparent), transparent 62%),
+    radial-gradient(ellipse at 50% 50%, transparent 40%, color-mix(in srgb, var(--earth-olive-deep) 55%, transparent) 100%);
+  background-size: 320px 320px, 100% 100%, 100% 100%;
+}
+
+/* Runway slider: the centre card's image zooms gently on hover. */
+.runway-img {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.runway-card[data-center="true"]:hover .runway-img {
+  transform: scale(1.04);
+}
+
+/* A point of light travelling down the "scroll to explore" line. */
+@keyframes scroll-cue {
+  0% { transform: translateY(-100%); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(260%); opacity: 0; }
+}
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 30%;
+  background: currentColor;
+  animation: scroll-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+:focus-visible {
+  outline: 1px solid var(--world-accent);
+  outline-offset: 3px;
+}
+
+/* Every animation must respect reduced motion (§3.6, §10). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The Shop's search field shows focus through the line beneath its row (darkens), not a box. */
+.shop-search:focus-visible {
+  outline: none;
+}
+
+/* ── Text that rises in (components/motion/TextReveal.tsx) ─────────────────
+   tr-js is set on <html> before the first paint; the text stays hidden until the component
+   animates it in (Web Animations, holding the last frame). The skip list mirrors TR_SKIP.
+   Reduced motion: nothing is hidden. */
+@media (prefers-reduced-motion: no-preference) {
+  html.tr-js :is(main h1, main h2, main h3, main h4, main p, main blockquote):not([data-reveal] *, [data-text-static], [data-text-static] *, [class*="rv-"], [class*="animate-"], [aria-hidden="true"], [aria-hidden="true"] *, .sr-only) {
+    opacity: 0;
+  }
+}

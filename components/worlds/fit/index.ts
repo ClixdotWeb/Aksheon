@@ -1,0 +1,1 @@
+export { FitHero } from "./Hero";

@@ -1,0 +1,42 @@
+﻿feature,area,priority,original,clone,notes
+Full-bleed hero photo with transparent nav,hero,must,yes,yes,already built (veil photo + overlay nav)
+Hero headline drifts up faster than scroll (parallax),hero,must,yes,yes,S01-S02; transform only
+Cream arch rises from the bottom over the hero,scroll sequence,must,yes,yes,S02; ivory arch echoes the photo's arches
+Arch widens to fill the viewport on a gold ground,scroll sequence,must,yes,yes,S04; scale/clip-path; no layout shift
+Arched image window enlarges as you scroll,scroll sequence,must,yes,yes,S05; haveli balcony photo
+Statement section in gold display caps with pill button,statement,must,yes,yes,S06; Cormorant caps; link to The Maison
+Gold + cream colour combination,visual,must,yes,yes,map to house-gold and house-ivory tokens; no new hex in components
+Reduced-motion version (no pinning; simple fades),accessibility,must,no,yes,original not checked; required by CLAUDE.md §3.6
+Mobile version of the sequence,responsive,must,yes,yes,original drops the photo and stripes on mobile; ours keeps the photo
+Gold stripe curtain sweeping across the hero,scroll sequence,should,yes,yes,S03; reframed as zari bands
+Small script line and diamond ornament inside the arch,scroll sequence,should,yes,yes,S04
+Faint watermark image behind the cream sections,visual,should,yes,yes,S04-S06; gold embroidery at ~10% opacity
+Pill-shaped outline buttons,components,should,yes,yes,new ButtonLink variant
+Correct stage when reloading mid-sequence,scroll sequence,should,unknown,partial,ScrollTrigger scrub resolves the stage from scroll position; not tested in a real reload
+Smooth scrolling (Lenis),motion,could,unknown,no,CLAUDE.md §8 default
+Horizontal card carousel after the statement,sections,could,yes,no,S07; Akshéon already has its own sections
+Ornament flourish dividers,visual,could,yes,yes,Akshéon diamond ornament already exists
+Their photography copy and logo,content,skip,yes,skip,owned by the original site
+Beautique Display font,type,skip,yes,skip,commercial licence; use Cinzel and Cormorant instead
+Award nominee edge badge,visual,skip,yes,skip,their award
+Services booking gift cards and locations,product,skip,yes,skip,outside this slice
+Display headings reveal letter by letter on entering view,motion,must,yes,yes,S08; character spans; aria-safe
+Subtitles reveal word by word on entering view,motion,should,yes,yes,S09
+Cards grow from top-left in a stagger then labels type in,motion,must,yes,yes,S10; applied to The Season's Edit
+One heading body and button style across the site,visual,must,no,yes,Akshéon decision: Cormorant caps in deep gold + Jost + pill buttons
+Collections as five full-screen door scenes,collections sequence,must,yes,yes,T02-T06 on /elements
+One scene per scroll gesture (snap),collections sequence,must,yes,yes,scrubbed ScrollTrigger with snap
+Ink / brush mask transition between scenes,collections sequence,must,yes,yes,organic blot mask growing from the centre
+Title then subheading then CTA reveal after the scene forms,collections sequence,must,yes,yes,
+Vertical diamond progress rail with active label,collections sequence,should,yes,yes,click to jump
+Scroll-to-explore hint with line,collections sequence,could,yes,yes,
+Each collection CTA opens its shop page with related pieces,commerce,must,no,yes,needs seed pieces for Fit Earth Art Future
+Intro gate before the doors,collections sequence,skip,yes,skip,not wanted on a shop page
+Loop back to the first scene,collections sequence,skip,yes,skip,the page continues to the footer instead
+Full-bleed scene imagery,collections sequence,must,yes,yes,follow-up: replaces the central framed image
+Scene vanishes in scattered ink patches,collections sequence,must,yes,yes,follow-up: nine growing blots instead of one
+Collections page is only the doors (no footer; nav always transparent),collections sequence,must,yes,yes,follow-up
+Stacked full-screen panels rising over each other,earth-stack,must,yes,no,dsgn interior S30: slides rise at ~0.5x scroll
+Photo moves slower than its frame (0.4x),earth-stack,must,yes,no,inner parallax inside each panel
+Covered panel drifts and dims,earth-stack,could,partial,no,Akshéon addition for depth
+Headline text moving over panels,earth-stack,skip,yes,no,out of scope: user does not want text motion

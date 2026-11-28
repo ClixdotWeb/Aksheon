@@ -1,0 +1,1 @@
+export { FutureHero } from "./Hero";

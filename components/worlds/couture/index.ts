@@ -1,0 +1,1 @@
+export { CoutureHero } from "./Hero";

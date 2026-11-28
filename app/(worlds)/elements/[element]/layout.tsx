@@ -1,0 +1,25 @@
+import { notFound } from "next/navigation";
+import { ELEMENT_IDS, isElementId, worlds } from "@/themes";
+import { WorldFrame } from "@/components/house/WorldFrame";
+import { NextCollection } from "@/components/worlds/NextCollection";
+
+// Sets the world theme for an Element and everything beneath it (CLAUDE.md §3, §8.2).
+// Unknown elements 404 via isElementId (dynamicParams is not allowed with Cache Components).
+
+export function generateStaticParams() {
+  return ELEMENT_IDS.map((element) => ({ element }));
+}
+
+export default async function ElementLayout({ children, params }: LayoutProps<"/elements/[element]">) {
+  const { element } = await params;
+  if (!isElementId(element)) notFound();
+  // Every world opens on a full-screen hero, so the nav floats over it — except The Future,
+  // whose lookbook opens on white under a solid nav.
+  return (
+    <WorldFrame theme={worlds[element]} overlayNav={element !== "future"}>
+      {children}
+      {/* Every collection ends with a button to the next one (The Couture places its own) */}
+      {element !== "couture" && <NextCollection current={element} />}
+    </WorldFrame>
+  );
+}
