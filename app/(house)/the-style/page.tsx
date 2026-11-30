@@ -1,92 +1,140 @@
-﻿import Link from "next/link";
 import { getProfessionals } from "@/lib/cms";
 import { EVENT_TYPES } from "@/lib/booking";
-import { PageHero } from "@/components/ui/PageHero";
-import { Media } from "@/components/ui/Media";
-import { ButtonLink, Container, SectionHeading, TextLink } from "@/components/ui/Section";
-import { WorldScope } from "@/components/worlds/WorldScope";
+import { Container, SectionHeading, TextLink } from "@/components/ui/Section";
+import { Reveal } from "@/components/motion/Reveal";
+import { EditorialBand, EditorialIntro, EditorialRow } from "@/components/house/Editorial";
+import { SalonBand, SalonSteps } from "@/components/house/Salon";
+import outfit from "@/public/assets/collections/collection-banner/ftr11.jpg";
+import drawing from "@/public/assets/collections/collection-banner/sld2.jpg";
+import fitting from "@/public/assets/collections/collection-banner/sld4.jpg";
+import artistAtWork from "@/public/assets/collections/collection-banner/mkup2.jpg";
 
-export const metadata = { title: "Styling" };
+export const metadata = { title: "Styling & Makeup" };
 
-// Styling — AKSHEON: The Style hub (CLAUDE.md §6). World: house.
+// AKSHEON: The Style — styling and makeup on one page (CLAUDE.md §6). World: house. An editorial
+// layout in two chapters, the second mirroring the first. Motion: rises (components/house/Editorial.tsx).
 export default async function StylingPage() {
   const stylists = await getProfessionals("stylist");
-  const services = [
-    { n: "01", eyebrow: "Online", title: "Stylist consultation", body: "By video or phone. Share your occasion, receive a curated edit you can shop.", href: "/the-style/consultation", cta: "Begin your consultation" },
-    { n: "02", eyebrow: "In person", title: "A stylist for your event", body: "At your home, venue, hotel or studio. Priced by city and occasion.", href: "/the-style/personal-stylist", cta: "Reserve your stylist" },
-    { n: "03", eyebrow: "Beauty", title: "Makeup artist", body: "Bridal, HD and airbrush, editorial and evening artists.", href: "/beauty", cta: "Reserve your artist" },
-  ];
-  const steps = ["Your occasion", "Choose a stylist", "Date & quote", "Confirm", "Your edit"];
+  const occasions = EVENT_TYPES.map((e) => e.label.toLowerCase());
 
   return (
     <>
-      <PageHero
-        eyebrow="Styling"
-        title="A private salon"
-        intro="Your personal fashion destination: a stylist on a call, at your event, or beside your makeup artist."
-        media="Bride and groom, styled for the day"
-        photo="couple-road"
+      {/* ── STYLING ── */}
+      <EditorialBand cloth="earth-wool-coat" clothClass="object-[50%_78%] max-md:origin-[50%_96%] max-md:scale-[2.2]" portrait="fit-pantsuit" portraitClass="object-[50%_30%]" title="Personal styling and makeup" />
+      <EditorialIntro
+        title="A Private Salon"
+        paragraphs={[
+          "Your personal fashion destination: a stylist on a call or at your event, and a makeup artist to finish the look.",
+          "Every appointment begins with who you are and where you are going. The pieces follow.",
+        ]}
+        photo={{ src: fitting.src, alt: "A figure in a long tan coat stands in profile in a bright fitting room, jackets on dress forms behind" }}
+        photoClass="object-[50%_22%]"
+        around="Akshéon · The Style"
+        primary={{ href: "/the-style/consultation", label: "Begin your consultation" }}
+        secondary={{ href: "#makeup", label: "Discover makeup" }}
       />
-
-      <Container className="pb-24 md:pb-32">
-        <ul className="grid gap-4 md:grid-cols-3">
-          {services.map((s) => (
-            <li key={s.n}>
-              <Link href={s.href} className="group flex h-full min-h-[26rem] flex-col gap-5 border border-world-border p-8 transition-colors duration-(--world-duration) ease-world hover:bg-world-surface">
-                <span className="label-caps text-world-accent">{s.n} · {s.eyebrow}</span>
-                <span className="font-display text-4xl font-light leading-tight">{s.title}</span>
-                <span className="flex-1 text-[0.9375rem] text-world-muted">{s.body}</span>
-                <span className="nav-link self-start">{s.cta}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Container>
-
-      <WorldScope element="couture" className="py-20">
-        <Container className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
-          <div>
-            <p className="label-caps text-world-accent">For weddings &amp; photoshoots</p>
-            <h2 className="mt-3 font-display text-4xl font-light md:text-5xl">Stylist and makeup, together.</h2>
-          </div>
-          <ButtonLink href="/contact">Request an appointment</ButtonLink>
-        </Container>
-      </WorldScope>
-
-      <section className="py-24 md:py-32">
-        <Container>
-          <SectionHeading title="How a booking unfolds" />
-          <ol className="mt-14 grid gap-8 sm:grid-cols-3 lg:grid-cols-5">
-            {steps.map((s, i) => (
-              <li key={s} className="flex flex-col gap-4">
-                <span aria-hidden className="flex items-center gap-3">
-                  <span className="size-2.5 rotate-45 bg-world-accent" />
-                  {i < steps.length - 1 && <span className="h-px flex-1 bg-world-border" />}
-                </span>
-                <span className="font-display text-2xl">{s}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-12 text-center text-sm text-world-muted">
-            For {EVENT_TYPES.map((e) => e.label.toLowerCase()).join(", ")}.
-          </p>
-        </Container>
-      </section>
+      <EditorialRow
+        label="The services"
+        items={[
+          {
+            label: "Online",
+            title: "Stylist consultation",
+            body: "By video or phone. Share your occasion and receive a curated edit you can shop.",
+            photo: { src: drawing.src, alt: "A hand choosing among fabric swatches laid over fashion sketches on an atelier table" },
+            photoClass: "object-[50%_40%]",
+            href: "/the-style/consultation",
+            cta: "Begin your consultation",
+          },
+          {
+            label: "In person",
+            title: "A stylist for your event",
+            body: "At your home, venue, hotel or studio, priced by city and occasion.",
+            photo: { src: outfit.src, alt: "A burgundy leather jacket and wide white trousers with a large woven black clutch" },
+            href: "/the-style/personal-stylist",
+            cta: "Reserve your stylist",
+          },
+          {
+            label: "Makeup",
+            title: "Makeup artist",
+            body: "Bridal, HD and airbrush, editorial and evening artists, booked with your look.",
+            photo: { src: artistAtWork.src, alt: "A makeup artist with long dark hair sweeping highlighter across a model's cheek, against a white studio wall" },
+            photoClass: "object-[50%_45%]",
+            href: "#makeup",
+            cta: "Discover makeup",
+          },
+        ]}
+      />
 
       <section className="border-t border-world-border py-24 md:py-32">
         <Container>
-          <SectionHeading align="left" title="Choose your stylist" action={{ href: "/the-style/stylists", label: "All stylists" }} />
-          {stylists.length === 0 ? (
-            <div className="mt-10 grid items-center gap-10 md:grid-cols-2">
-              <Media label="Fitting in the atelier" src="atelier-mannequin" position="top" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[4/5]" />
-              <div className="flex flex-col gap-5">
-                <p className="font-display text-2xl italic text-world-muted">The house&rsquo;s stylists will be introduced here, with their portfolios, cities and calendars.</p>
-                <div><TextLink href="/the-style/consultation">Begin with a consultation</TextLink></div>
+          <SectionHeading eyebrow="Styling" title="How a Booking Unfolds" intro={`For ${occasions.slice(0, -1).join(", ")} and ${occasions.at(-1)}.`} />
+          <SalonSteps
+            steps={[
+              { title: "Your occasion", body: "Tell us the event, the date and the city." },
+              { title: "Choose a stylist", body: "Browse portfolios, specialities and calendars." },
+              { title: "Date & quote", body: "Hold a date and receive the stylist's quote." },
+              { title: "Confirm", body: "Confirm the booking with an advance or in full." },
+              { title: "Your edit", body: "Your looks, curated and ready to wear." },
+            ]}
+          />
+          {/* Until the first stylists are published (TODO: the directory, /the-style/stylists) */}
+          {stylists.length === 0 && (
+            <Reveal className="mx-auto mt-24 flex max-w-2xl flex-col items-center gap-6 text-center">
+              <p className="rv-rise font-display text-[1.7rem] font-light italic leading-snug text-world-text">
+                The house&rsquo;s stylists will be introduced here, with their portfolios, cities and calendars.
+              </p>
+              <div className="rv-rise [--rv-delay:150ms]">
+                <TextLink href="/the-style/consultation">Begin with a consultation</TextLink>
               </div>
-            </div>
-          ) : null}
+            </Reveal>
+          )}
         </Container>
       </section>
+
+      {/* ── MAKEUP: the second chapter, linked to as #makeup ── */}
+      <EditorialBand id="makeup" as="h2" mirrored cloth="art-white-pleats" clothClass="object-[50%_92%] max-md:origin-[45%_66%] max-md:scale-[2.4]" portrait="glow-portrait" title="Makeup, booked with your look" />
+      <EditorialIntro
+        mirrored
+        title="For Your Most Photographed Day"
+        paragraphs={[
+          "Makeup artists chosen by the house, in your city: for the day itself, a trial before it, or every evening of a wedding.",
+          "Every artist works from the piece you will wear, so skin, colour and jewellery are finished as one look.",
+        ]}
+        photo="makeup-blush"
+        around="Akshéon · Makeup"
+        primary={{ href: "/contact?about=makeup", label: "Reserve your artist" }}
+      />
+      <EditorialRow
+        label="The specialities"
+        items={[
+          { label: "Bridal", title: "Bridal", body: "Long-wear makeup for the ceremony, made for heat, tears and every photograph.", photo: "art-white-pleats", photoClass: "object-[50%_55%]" },
+          { label: "Skin", title: "HD & airbrush", body: "A light, even finish that holds close to the camera.", photo: "earth-ivory-slip", photoClass: "object-[50%_38%]" },
+          { label: "Editorial", title: "Editorial", body: "Colour and shape for shoots, campaigns and the runway.", photo: "makeup-eye", photoClass: "object-center" },
+          { label: "Evening", title: "Evening & party", body: "Cocktail and reception looks, from soft to statement.", photo: "art-red-pleats", photoClass: "object-[50%_45%]" },
+        ]}
+      />
+
+      <section className="border-t border-world-border py-24 md:py-32">
+        <Container>
+          <SectionHeading eyebrow="Makeup" title="From Trial to the Day" />
+          <SalonSteps
+            steps={[
+              { title: "Your look", body: "Share the pieces you will wear and the occasion." },
+              { title: "Choose an artist", body: "Browse portfolios, packages and cities served." },
+              { title: "A trial", body: "Meet your artist before the day, to settle the look." },
+              { title: "The day", body: "Your artist arrives at your home, venue or hotel." },
+            ]}
+          />
+        </Container>
+      </section>
+
+      <SalonBand
+        eyebrow="For weddings & photoshoots"
+        title="Stylist and Makeup, Together"
+        body="One appointment for the whole look: your stylist and your makeup artist, working from the same pieces."
+        primary={{ href: "/contact", label: "Request an appointment" }}
+        secondary={{ href: "/the-style/consultation", label: "Begin with a consultation" }}
+      />
     </>
   );
 }

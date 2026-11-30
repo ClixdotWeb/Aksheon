@@ -55,16 +55,49 @@ const pieces: Partial<Record<ElementId, Piece[]>> = {
   ],
   // The Future: sculpted, metallic, experimental.
   future: [
-    { slug: "future-silver-sculpt", name: "Sculpted Silver Bodysuit", category: "Bodysuits", gender: "women", price: 92000, description: "Silver, moulded to the body and traced with raised lines.", fabric: "Metallic jersey", technique: "Moulded relief", sizes: ["XS", "S", "M", "L"], madeToOrder: 45, shots: ["future-silver-sculpt", "future-silver-sculpt-detail"] },
-    { slug: "future-silver-lame", name: "Silver Lamé Jacket", category: "Jackets", gender: "unisex", price: 78000, description: "A sharp jacket in silver lamé that catches every light in the room.", fabric: "Silver lamé", technique: "Precision tailoring", sizes: ["S", "M", "L"], madeToOrder: 35, shots: ["future-silver-lame", "future-silver-lame-detail"] },
+    { slug: "future-white-bomber", name: "Sculpted White Bomber", category: "Jackets", gender: "unisex", price: 92000, description: "A white bomber cut in sculpted panels and fastened with silver buckles.", fabric: "Structured cloth", technique: "Precision tailoring", sizes: ["S", "M", "L"], madeToOrder: 45, shots: ["future-white-bomber", "future-white-bomber-detail"] },
+    { slug: "future-white-column", name: "The White Column Set", category: "Co-ords", gender: "women", price: 78000, description: "A high-neck tunic and wide trousers in one clean line of white, drawn close at the waist.", fabric: "Structured cloth", technique: "Precision tailoring", sizes: ["XS", "S", "M", "L"], madeToOrder: 35, shots: ["future-white-column", "future-white-column-detail"] },
     { slug: "future-white-spines", name: "Spine Bodice", category: "Bodices", gender: "women", price: 118000, description: "A white sculpted bodice set by hand with translucent spines.", fabric: "Neoprene and resin", technique: "Hand set", sizes: ["XS", "S", "M", "L"], madeToOrder: 60, shots: ["future-white-spines", "future-white-spines-detail"] },
     { slug: "future-metallic-suit", name: "Mirror Visor Suit", category: "Suits", gender: "unisex", price: 104000, description: "A close metallic suit worn with a mirrored visor.", fabric: "Metallic weave", technique: "Bonded seams", sizes: ["S", "M", "L"], madeToOrder: 50, shots: ["future-metallic-suit", "future-metallic-suit-detail"] },
   ],
 };
 
-const details: PhotoKey[] = ["gold-embroidery-dark", "gold-medallion-fabric", "atelier-cutting"];
 
-export const worldProducts: Product[] = (Object.keys(pieces) as ElementId[]).flatMap((element) =>
+// The Luxe Linen Set: a photograph per size, as cutouts taken from the size chart (the chart's plain
+// crops, size-*.jpg, come from scripts/split-size-chart.mjs). Its price is a placeholder, as all are.
+const LINEN = "/assets/products/luxe-linen-set";
+const luxeLinenSet: Product = {
+  id: "prd_the_luxe_linen_set",
+  slug: "the-luxe-linen-set",
+  name: "The Luxe Linen Set",
+  element: "earth",
+  category: "Co-ords",
+  gender: "women",
+  price: 28000,
+  description:
+    "A relaxed shirt and wide-leg trousers in soft cream linen. The shirt has an open collar, two chest pockets and sleeves made to be rolled; the trousers sit high at the waist and fall straight to the floor. Worn together, or apart.",
+  variants: ["XS", "S", "M", "L", "XL"].map((size) => ({ id: `v_${size}`, size, available: true })),
+  fabric: "Cream linen",
+  technique: "Relaxed tailoring",
+  care: "Dry clean only",
+  madeToOrder: true,
+  leadTimeDays: 25,
+  tags: ["luxe linen set", "linen set", "linen", "co-ord set", "luxe"],
+  images: {
+    front: { src: `${LINEN}/size-m.jpg`, alt: "A relaxed cream linen shirt and matching wide-leg trousers, worn with gold hoops and cuffs" },
+    sizes: {
+      XS: `${LINEN}/size-xs.webp`,
+      S: `${LINEN}/size-s.webp`,
+      M: `${LINEN}/size-m.webp`,
+      L: `${LINEN}/size-l.webp`,
+      XL: `${LINEN}/size-xl.webp`,
+    },
+  },
+  completeTheLookIds: [],
+  customizable: true,
+};
+
+const worldPieces: Product[] = (Object.keys(pieces) as ElementId[]).flatMap((element) =>
   (pieces[element] ?? []).map((p) => ({
     id: `prd_${p.slug.replace(/-/g, "_")}`,
     slug: p.slug,
@@ -80,8 +113,10 @@ export const worldProducts: Product[] = (Object.keys(pieces) as ElementId[]).fla
     care: "Dry clean only",
     madeToOrder: Boolean(p.madeToOrder),
     leadTimeDays: p.madeToOrder,
-    images: { front: photo(p.shots[0]), back: photo(p.shots[1]), details: details.map(photo) },
+    images: { front: photo(p.shots[0]), back: photo(p.shots[1]) },
     completeTheLookIds: [],
     customizable: true,
   })),
 );
+
+export const worldProducts: Product[] = [...worldPieces, luxeLinenSet];

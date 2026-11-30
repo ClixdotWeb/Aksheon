@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
 import type { ElementId } from "@/themes/types";
 import { SearchIcon } from "@/components/ui/Icons";
+import { matches } from "@/lib/search";
 import { ProductBrowser } from "./ProductBrowser";
 
 export type ShopCollection = { id: ElementId; name: string };
@@ -11,7 +12,8 @@ export type ShopCollection = { id: ElementId; name: string };
 /**
  * The Shop, as the house's catalogue: a quiet title, the collections in a row (All, The Couture,
  * The Fit …) and a search, then the pieces in the same listing as The Couture (toolbar and cards).
- * Choosing a collection shows only its pieces; the search looks through names, categories,
+ * Choosing a collection shows only its pieces (The Couture's appear only when it is chosen, or
+ * searched for); the search looks through names, categories,
  * fabrics, techniques and collections, within the chosen collection. Both start the grid from
  * its first row again.
  */
@@ -25,8 +27,8 @@ export function ShopCatalogue({ products, collections }: { products: Product[]; 
   const q = query.trim().toLowerCase();
   const list = products.filter(
     (p) =>
-      (active === "all" || p.element === active) &&
-      (!q || [p.name, p.category, p.fabric, p.technique, nameOf[p.element]].some((t) => t?.toLowerCase().includes(q))),
+      (active === "all" ? q !== "" || p.element !== "couture" : p.element === active) &&
+      (!q || matches(p, q, nameOf[p.element])),
   );
 
   const openSearch = () => {
@@ -45,8 +47,12 @@ export function ShopCatalogue({ products, collections }: { products: Product[]; 
         <button
           type="button"
           aria-pressed={on}
-          onClick={() => setActive(id)}
-          className={`label-caps relative whitespace-nowrap py-2 text-[0.68rem] transition-colors duration-500 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:bg-world-text after:transition-transform after:duration-500 ${on ? "text-world-text after:scale-x-100" : "text-world-muted after:scale-x-0 hover:text-world-text"}`}
+          onClick={(e) => {
+            setActive(id);
+            // Phones: bring the chosen one fully into the row
+            e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+          }}
+          className={`label-caps flex min-h-11 items-center whitespace-nowrap rounded-full border px-5 text-[0.68rem] transition-colors duration-300 ${on ? "border-world-text bg-world-text text-world-bg" : "border-world-text/55 text-world-muted hover:border-world-text hover:text-world-text"}`}
         >
           {label}
         </button>
@@ -63,7 +69,7 @@ export function ShopCatalogue({ products, collections }: { products: Product[]; 
         <p className="mx-auto mt-4 max-w-md text-center text-[0.95rem] leading-relaxed text-world-muted">Every piece of the house, across its five collections.</p>
 
         {/* The collections, and the search */}
-        <div className="mt-12 flex items-center gap-6 border-b border-world-border pb-4 transition-colors duration-500 focus-within:border-world-text md:mt-16">
+        <div className="mt-12 flex items-center gap-6 border-b border-world-border pb-4 transition-colors duration-500 has-[input:focus]:border-world-text md:mt-16">
           {searching ? (
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <SearchIcon className="shrink-0 text-[1.05rem] text-world-muted" />
@@ -79,7 +85,7 @@ export function ShopCatalogue({ products, collections }: { products: Product[]; 
               />
             </div>
           ) : (
-            <ul className="flex min-w-0 flex-1 gap-7 overflow-x-auto pr-8 [mask-image:linear-gradient(90deg,black_80%,transparent)] [scrollbar-width:none] md:justify-center md:pr-0 md:[mask-image:none] md:gap-10 [&::-webkit-scrollbar]:hidden" aria-label="Collections">
+            <ul className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pr-16 [mask-image:linear-gradient(90deg,black_80%,transparent)] [scrollbar-width:none] md:justify-center md:pr-0 md:[mask-image:none] md:gap-2 [&::-webkit-scrollbar]:hidden" aria-label="Collections">
               {tab("all", "All")}
               {collections.map((c) => tab(c.id, c.name))}
             </ul>

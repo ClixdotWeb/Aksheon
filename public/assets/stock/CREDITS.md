@@ -33,7 +33,6 @@ people and, in some cases, garments from other labels. Do not present them as Ak
 | couple-turban.jpg | iKshana Productions | https://unsplash.com/photos/a-man-and-woman-dressed-in-traditional-indian-garb-3ZISmV72cbM |
 | couple-road.jpg | iKshana Productions | https://unsplash.com/photos/a-man-and-a-woman-dressed-in-indian-attire-standing-on-a-road-JbN_mvDdM_M |
 | groom-garden.jpg | iKshana Productions | https://unsplash.com/photos/a-groom-poses-elegantly-during-his-wedding-cUuWmT8G0MI |
-| green-jacket.jpg | Wafiq Raza | https://unsplash.com/photos/man-in-green-jacket-and-scarf-n-VfIwUhi9I |
 | gold-embroidery-dark.jpg | Bernd Dittrich | https://unsplash.com/photos/gold-floral-embroidery-on-fabric-8zSR5HjPJ9A |
 | gold-medallion-fabric.jpg | Bernd Dittrich | https://unsplash.com/photos/gold-floral-fabric-with-circular-medallions-7-0JVx25C3w |
 | red-gold-detail.jpg | Abhishek Sharma | https://unsplash.com/photos/a-close-up-of-a-brides-red-and-gold-wedding-dress-reZz3rNHBdQ |
@@ -77,7 +76,6 @@ people and, in some cases, garments from other labels. Do not present them as Ak
 | earth-hand-knit.jpg | https://www.pexels.com/photo/a-woman-in-beige-sweater-7760243/ |
 | earth-wool-coat.jpg | https://www.pexels.com/photo/a-person-hugging-a-beige-coat-7760238/ |
 | future-silver-sculpt.jpg | https://www.pexels.com/photo/futuristic-art-in-metallic-fashion-photography-31102647/ |
-| future-silver-lame.jpg | https://www.pexels.com/photo/woman-in-silver-leather-jacket-sitting-on-black-chair-9086945/ |
 | future-white-spines.jpg | https://www.pexels.com/photo/woman-in-futuristic-white-costume-on-a-black-background-7180659/ |
 | future-metallic-suit.jpg | https://www.pexels.com/photo/woman-in-metallic-outfit-kneeling-on-the-ground-15336516/ |
 

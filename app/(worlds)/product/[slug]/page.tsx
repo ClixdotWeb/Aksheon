@@ -4,10 +4,18 @@ import { notFound } from "next/navigation";
 import { worlds } from "@/themes";
 import { getAllProductSlugs, getProduct, getProducts, getProductsByIds } from "@/lib/commerce";
 import { formatINR } from "@/lib/format";
-import { Media } from "@/components/ui/Media";
+import { ChevronIcon } from "@/components/ui/Icons";
 import { Container, SectionHeading } from "@/components/ui/Section";
+import { WishButton } from "@/components/commerce/BagParts";
+import { Gallery } from "@/components/commerce/Gallery";
 import { ProductCard } from "@/components/commerce/ProductCard";
 import { PurchasePanel } from "@/components/commerce/PurchasePanel";
+import { SizeGallery, SizeProvider } from "@/components/commerce/SizeChoice";
+import { ShareButton } from "@/components/commerce/ShareButton";
+import type { Media } from "@/lib/types";
+
+// Every page here is built ahead of time and is nothing without its slug: no placeholder to show first.
+export const instant = false;
 
 export async function generateStaticParams() {
   return (await getAllProductSlugs()).map((slug) => ({ slug }));
@@ -18,128 +26,115 @@ export async function generateMetadata({ params }: PageProps<"/product/[slug]">)
   return product ? { title: product.name, description: product.description } : {};
 }
 
-// Product detail page (CLAUDE.md §4.4). TODO: Product/Offer structured data (§10).
+// Product detail page (CLAUDE.md §4.4), the same for every piece in the house: photographs on the
+// left, everything needed to choose and buy on the right. TODO: Product/Offer structured data (§10).
 export default async function ProductPage({ params }: PageProps<"/product/[slug]">) {
   const product = await getProduct((await params).slug);
   if (!product) notFound();
   const world = worlds[product.element];
   const [look, related] = await Promise.all([
     getProductsByIds(product.completeTheLookIds),
-    getProducts({ collection: product.collection }),
+    getProducts(product.collection ? { collection: product.collection } : { element: product.element }),
   ]);
-  const alsoLike = related.filter((p) => p.id !== product.id && !product.completeTheLookIds.includes(p.id)).slice(0, 4);
+  const others = related.filter((p) => p.id !== product.id);
+  const more = (look.length > 0 ? look : others).slice(0, 4);
   const views = [
     { label: "Front", img: product.images.front },
     { label: "Back", img: product.images.back },
     ...(product.images.details ?? []).map((img, i) => ({ label: `Detail ${i + 1}`, img })),
+  ].filter((v): v is { label: string; img: Media } => Boolean(v.img));
+
+  const details: [string, React.ReactNode][] = [
+    [
+      "Product details",
+      <dl key="d" className="grid grid-cols-[7rem_1fr] gap-y-2">
+        {[
+          ["Category", product.category],
+          ["Fabric", product.fabric],
+          ["Technique", product.technique],
+          ["Care", product.care],
+        ].map(
+          ([k, v]) =>
+            v && (
+              <div key={k} className="contents">
+                <dt>{k}</dt>
+                <dd className="text-world-text">{v}</dd>
+              </div>
+            ),
+        )}
+      </dl>,
+    ],
+    [
+      "Shipping, packaging & returns",
+      <p key="s">
+        Ready, made-to-order and custom pieces each follow the house policy.{" "}
+        <Link href="/legal/shipping-returns" className="underline underline-offset-4">
+          Read it in full
+        </Link>
+        .
+      </p>,
+    ],
+    [
+      "Help with this piece",
+      <p key="h">
+        <Link href="/contact?about=piece" className="underline underline-offset-4">
+          Ask the concierge
+        </Link>
+        , or{" "}
+        <Link href="/the-style/consultation" className="underline underline-offset-4">
+          book a styling session
+        </Link>
+        .
+      </p>,
+    ],
   ];
 
   return (
-    <>
-      <Container className="grid gap-10 pb-24 pt-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-16">
-        {/* Gallery: stacked on desktop, swipe rail on mobile */}
-        <div className="-mx-5 flex snap-x snap-mandatory gap-2 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-2 md:gap-3 md:overflow-visible md:px-0">
-          {views.map((v, i) => (
-            <Media
-              key={v.label}
-              label={`${product.name} — ${v.label}`}
-              src={v.img}
-              position="top"
-              priority={i === 0}
-              sizes={i === 0 ? "(min-width: 1024px) 55vw, 90vw" : "(min-width: 1024px) 28vw, 90vw"}
-              className={`aspect-[4/5] w-[86%] shrink-0 snap-start md:w-auto ${i === 0 ? "md:col-span-2" : ""}`}
-            />
-          ))}
+    <SizeProvider key={product.slug} product={product}>
+      <div data-text-static className="mx-auto grid w-full max-w-[1500px] gap-10 px-5 pb-20 pt-6 md:px-10 md:pb-28 md:pt-9 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] lg:gap-[5vw]">
+        <div className="lg:sticky lg:top-[7.5rem] lg:self-start">
+          {product.images.sizes ? <SizeGallery product={product} /> : <Gallery name={product.name} views={views} />}
         </div>
 
-        <aside className="lg:sticky lg:top-28 lg:self-start">
-          <nav aria-label="Breadcrumb" className="label-caps text-[0.625rem] text-world-muted">
-            <Link href={`/elements/${product.element}`} className="hover:text-world-text">{world.shortName}</Link>
-            {product.collection && (
-              <>
-                <span className="mx-2">/</span>
-                <Link href={`/elements/${product.element}/collections/${product.collection}`} className="hover:text-world-text capitalize">
-                  {product.collection}
-                </Link>
-              </>
-            )}
-            <span className="mx-2">/</span>
-            {product.category}
-          </nav>
-          <h1 className="mt-5 font-display text-[clamp(2.25rem,3.4vw,3.25rem)] font-light leading-[1.05]">{product.name}</h1>
-          <p className="mt-3 text-lg">{formatINR(product.price)}</p>
-          <p className="mt-5 text-world-muted">{product.description}</p>
+        <div>
+          <div className="flex items-start justify-between gap-4">
+            <Link href={`/elements/${product.element}`} className="flex min-h-11 items-center text-[0.95rem] text-world-muted hover:text-world-text">
+              {world.shortName.replace(/^The\s+/, "")}
+            </Link>
+            <div className="flex items-center gap-1 text-world-text">
+              <WishButton slug={product.slug} name={product.name} className="flex size-11 items-center justify-center text-[1.35rem]" />
+              <ShareButton name={product.name} />
+            </div>
+          </div>
+          <h1 className="mt-1 font-display text-[clamp(2rem,2.9vw,2.9rem)] font-light leading-[1.1] text-world-text">{product.name}</h1>
+          <p className="mt-4 max-w-[34rem] text-[1rem] leading-relaxed text-world-muted">{product.description}</p>
+          <p className="mt-6 text-[1.4rem] tracking-[0.04em] text-world-text">{formatINR(product.price)}</p>
+          {product.price !== null && <p className="mt-1 text-[0.9rem] text-world-muted">Inclusive of all taxes</p>}
 
-          <div className="mt-8">
+          <div className="mt-9">
             <PurchasePanel product={product} />
           </div>
 
-          <p className="mt-5 text-sm text-world-muted">
-            {product.madeToOrder ? `Made to order · ready in about ${product.leadTimeDays} days` : "Ready to ship"}
-          </p>
-
-          <div className="mt-8 border-b border-world-border">
-            {[
-              ["Details", product.description],
-              ["Fabric & craft", [product.fabric, product.technique].filter(Boolean).join(" · ")],
-              ["Care", product.care],
-              ["Shipping & returns", "Check delivery by pincode above. Ready, made-to-order and custom pieces each follow the house return policy."],
-            ].map(([title, body], i) => (
-              <details key={title} open={i === 0} className="group border-t border-world-border">
-                <summary className="label-caps flex min-h-13 cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+          <div className="mt-10 border-b border-world-text/20">
+            {details.map(([title, body]) => (
+              <details key={title} className="group border-t border-world-text/20">
+                <summary className="label-caps flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 text-[0.7rem] text-world-text [&::-webkit-details-marker]:hidden">
                   {title}
-                  <span aria-hidden className="text-base transition-transform group-open:rotate-45">+</span>
+                  <ChevronIcon className="shrink-0 text-base transition-transform duration-300 group-open:rotate-180" />
                 </summary>
-                <p className="pb-5 text-sm text-world-muted">{body}</p>
+                <div className="pb-6 text-[0.93rem] leading-relaxed text-world-muted">{body}</div>
               </details>
             ))}
           </div>
-        </aside>
-      </Container>
+        </div>
+      </div>
 
-      <section className="border-t border-world-border py-24 md:py-32">
-        <Container className="grid items-center gap-10 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
-          <div className="flex flex-col gap-5">
-            <p className="label-caps text-world-accent">The story of this piece</p>
-            <h2 className="font-display text-[clamp(2.25rem,4vw,3.5rem)] font-light leading-[1.05]">From sketch to silk.</h2>
-            <p className="text-world-muted">The design sketch beside the finished piece: every motif drawn by hand before it is woven or embroidered.</p>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <Media label="Gold embroidery, close" src="gold-embroidery-dark" sizes="(min-width: 1024px) 30vw, 50vw" className="aspect-[3/4]" />
-            <Media label={product.name} src={product.images.front} position="top" sizes="(min-width: 1024px) 30vw, 50vw" className="aspect-[3/4]" />
-          </div>
-        </Container>
-      </section>
-
-      {look.length > 0 && (
-        <section className="pb-24 md:pb-32">
-          <Container className="grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
-            <Media label={`The complete look with ${product.name}`} src={product.images.back} position="top" sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-[4/5]" />
-            <div>
-              <SectionHeading align="left" title="Complete the look" />
-              <ul className="mt-8 border-b border-world-border">
-                {look.map((p) => (
-                  <li key={p.id} className="flex items-center gap-5 border-t border-world-border py-4">
-                    <Media label={p.name} src={p.images.front} position="top" sizes="96px" className="h-28 w-22 shrink-0" />
-                    <div className="flex-1">
-                      <Link href={`/product/${p.slug}`} className="font-display text-xl hover:text-world-accent">{p.name}</Link>
-                      <p className="text-sm text-world-muted">{formatINR(p.price)}</p>
-                    </div>
-                    <Link href={`/product/${p.slug}`} className="nav-link">View</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Container>
-        </section>
-      )}
-
-      {alsoLike.length > 0 && (
-        <section className="border-t border-world-border py-24 md:py-32">
+      {more.length > 0 && (
+        <section className="border-t border-world-border py-20 md:py-28">
           <Container>
-            <SectionHeading title="You may also like" />
+            <SectionHeading title={look.length > 0 ? "Complete the look" : "You may also like"} />
             <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-5 lg:grid-cols-4">
-              {alsoLike.map((p) => (
+              {more.map((p) => (
                 <li key={p.id}>
                   <ProductCard product={p} />
                 </li>
@@ -148,6 +143,6 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
           </Container>
         </section>
       )}
-    </>
+    </SizeProvider>
   );
 }

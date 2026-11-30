@@ -37,8 +37,8 @@ export type Product = {
   element: ElementId;
   category: string;
   gender: Gender;
-  /** Price in paise-free whole rupees (INR). */
-  price: number;
+  /** Price in paise-free whole rupees (INR). null: not yet set, so the piece cannot be ordered. */
+  price: number | null;
   description: string;
   variants: ProductVariant[];
   fabric?: string;
@@ -46,7 +46,12 @@ export type Product = {
   care?: string;
   madeToOrder: boolean;
   leadTimeDays?: number;
-  images: { front?: Media; back?: Media; details?: Media[] };
+  /** Said in place of "Ready to ship" or "Made to order", where neither is known yet. */
+  availability?: string;
+  /** Words a search may use that appear nowhere else on the piece. */
+  tags?: string[];
+  /** sizes: a photograph per size (size → path); choosing a size then shows its photograph. */
+  images: { front?: Media; back?: Media; details?: Media[]; sizes?: Record<string, string> };
   sketch?: Media;
   completeTheLookIds: string[];
   customizable: boolean;

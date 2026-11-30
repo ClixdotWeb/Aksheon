@@ -33,16 +33,9 @@ export function HangingDresses({
   items: WindPiece[];
   alt: string;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
-
-  // Phones: the photograph is wider than the screen; start with its centre in view.
-  useEffect(() => {
-    const sc = scroller.current;
-    if (sc) sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
-  }, []);
 
   useEffect(() => {
     const st = stage.current;
@@ -370,10 +363,10 @@ export function HangingDresses({
   }, [items]);
 
   return (
-    <div ref={scroller} className="overflow-x-auto [scrollbar-width:none] md:overflow-visible [&::-webkit-scrollbar]:hidden">
+    <div>
       <div
         ref={stage}
-        className="relative w-[max(100%,calc(60svh*1.5))] touch-pan-x touch-pan-y [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent),linear-gradient(180deg,transparent,black_7%,black_97%,transparent)] [mask-composite:intersect] md:w-full"
+        className="relative w-full touch-pan-y [mask-image:linear-gradient(90deg,transparent,black_6%,black_94%,transparent),linear-gradient(180deg,transparent,black_7%,black_97%,transparent)] [mask-composite:intersect]"
         style={{ aspectRatio: String(aspect) }}
       >
         <Image src={plate} alt={alt} fill sizes="(max-width: 767px) 150vw, 100vw" className="object-cover" />

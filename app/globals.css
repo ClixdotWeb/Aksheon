@@ -3,6 +3,8 @@
 /* ── House palette (CLAUDE.md §2.4) ───────────────────────────── */
 :root {
   --house-black: #0a0807;
+  --house-jet: #000000; /* pure black: the footer */
+  --house-white: #ffffff; /* pure white: the footer's words */
   --house-ink: #16120e;
   --house-umber: #4f3f2e;
   --house-gold: #c9a56a;
@@ -78,6 +80,8 @@
 /* Components use these Tailwind utilities — never raw hex values (§11.2). */
 @theme inline {
   --color-house-black: var(--house-black);
+  --color-house-jet: var(--house-jet);
+  --color-house-white: var(--house-white);
   --color-house-ink: var(--house-ink);
   --color-house-umber: var(--house-umber);
   --color-house-gold: var(--house-gold);
@@ -122,6 +126,13 @@
   /* Entrance motion: transform + opacity only (CLAUDE.md §3.6). Reduced motion disables both. */
   --animate-rise: rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-settle: settle 3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-turn: turn 48s linear infinite;
+
+  @keyframes turn {
+    to {
+      rotate: 360deg;
+    }
+  }
 
   @keyframes rise {
     from {

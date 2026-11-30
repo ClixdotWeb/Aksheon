@@ -14,6 +14,9 @@ type Props = PageProps<"/elements/[element]/collections/[collection]">;
 
 const LOOKBOOK: PhotoKey[] = ["ivory-sari", "cream-sherwani-door", "turmeric-lehenga", "white-sherwani-window", "couple-ivory-gold", "kundan-portrait"];
 
+// Themed by its params, like the Element pages (see their layout): no neutral placeholder to show.
+export const instant = false;
+
 export async function generateStaticParams() {
   return (await getCollections()).map((c) => ({ element: c.element, collection: c.slug }));
 }

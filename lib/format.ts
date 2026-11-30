@@ -2,7 +2,8 @@
 
 const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
-export function formatINR(amount: number): string {
+export function formatINR(amount: number | null): string {
+  if (amount === null) return "Price to be confirmed";
   return `₹ ${inr.format(amount)}`;
 }
 

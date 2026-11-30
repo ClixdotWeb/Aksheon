@@ -9,7 +9,6 @@ import { useGSAP } from "@gsap/react";
 import stillLife from "@/public/assets/collections/collection-banner/homebanner.jpg";
 import ribbonV from "@/public/assets/collections/collection-banner/ribbon-vertical.webp";
 import ribbonH from "@/public/assets/collections/collection-banner/ribbon-horizontal.webp";
-import { ArrowIcon } from "@/components/ui/Icons";
 import { RIBBON_EDGE } from "@/components/house/ribbonEdge";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -27,7 +26,8 @@ const POINTS = ["Private Consultation", "Occasion Styling", "The Complete Look"]
  *           the ribbon's centre line. Picture and ribbon share one stage, so they drift
  *           together on scroll and the cut always stays hidden.
  *
- * Phones: the picture on top, cut along the ribbon laid across it; the text below.
+ * Phones: the picture inset and whole, a short length of the ribbon centred below it, then the
+ * words, centred.
  * Transform, opacity and clip-path only; reduced motion keeps simple fades.
  */
 export function StylingRibbonSection() {
@@ -46,22 +46,20 @@ export function StylingRibbonSection() {
       const show = q("[data-picture]")[0];
       const n = RIBBON_EDGE.length - 1;
       const cut = () => {
-        const desk = desktopMq.matches;
-        const rib = q(desk ? "[data-ribbon='v']" : "[data-ribbon='h']")[0];
+        // Phones: the picture stands whole, and the ribbon lies below it.
+        if (!desktopMq.matches) {
+          show.style.clipPath = "";
+          return;
+        }
+        const rib = q("[data-ribbon='v']")[0];
         const s = show.getBoundingClientRect();
         const r = rib.getBoundingClientRect();
         if (!s.width || !r.width) return;
         const W = s.width + 4, H = s.height + 4;
         const pts: string[] = [];
-        if (desk) {
-          // Down the ribbon's centre line, then round the right-hand side.
-          RIBBON_EDGE.forEach((f, i) => pts.push(`${(r.left - s.left + f * r.width).toFixed(1)}px ${(r.top - s.top + (i / n) * r.height).toFixed(1)}px`));
-          pts.push(`${W}px ${H}px`, `${W}px -4px`);
-        } else {
-          // The horizontal ribbon is the vertical one turned 90° anticlockwise.
-          pts.push("-4px -4px", `${W}px -4px`);
-          for (let i = n; i >= 0; i--) pts.push(`${(r.left - s.left + (i / n) * r.width).toFixed(1)}px ${(r.top - s.top + (1 - RIBBON_EDGE[i]) * r.height).toFixed(1)}px`);
-        }
+        // Down the ribbon's centre line, then round the right-hand side.
+        RIBBON_EDGE.forEach((f, i) => pts.push(`${(r.left - s.left + f * r.width).toFixed(1)}px ${(r.top - s.top + (i / n) * r.height).toFixed(1)}px`));
+        pts.push(`${W}px ${H}px`, `${W}px -4px`);
         show.style.clipPath = `polygon(${pts.join(", ")})`;
       };
       cut();
@@ -92,7 +90,9 @@ export function StylingRibbonSection() {
         } else {
           gsap.set(clip, { clipPath: hidden });
           gsap.set(bits.eyebrow, { opacity: 0 });
-          gsap.set(words, { yPercent: 110 });
+          // y as well: a page returned to can still hold the offset in pixels, and the words would
+          // rise only as far as that.
+          gsap.set(words, { y: 0, yPercent: 110 });
           gsap.set([bits.body, bits.points, bits.ctas], { opacity: 0, y: 14 });
           gsap.set(img, { scale: 1.05 });
         }
@@ -167,14 +167,14 @@ export function StylingRibbonSection() {
   const sheenH = "bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--house-ivory)_85%,transparent)_50%,transparent)]";
 
   return (
-    <section ref={root} data-text-static aria-labelledby="art-of-styling" className="py-14 md:py-20">
-      {/* An inset, rounded banner — the same frame as The Collections. Desktop: 2:1, never under
-          620px tall; the card is a size container so the ribbon's clearance follows its height (cqh). */}
-      <div className="mx-auto w-full max-w-[1440px] px-5 md:px-10">
-        <div className="relative isolate w-full overflow-hidden rounded-[1.75rem] bg-house-parchment text-house-umber-deep lg:aspect-[16/8] lg:min-h-[620px] lg:[container-type:size]">
+    <section ref={root} data-text-static aria-labelledby="art-of-styling" className="h-full">
+      {/* A full-bleed banner. Desktop: the full screen, never under 640px tall; the card is a size
+          container so the ribbon's clearance follows its height (cqh). */}
+      <div className="h-full w-full">
+        <div className="relative isolate w-full overflow-hidden bg-house-parchment text-house-umber-deep lg:h-svh lg:min-h-[640px] lg:[container-type:size]">
           {/* Stage: the picture and the vertical ribbon (desktop: overscanned 5% top and bottom for the drift;
-              phones: reaches the ribbon's lowest dip, so the cut — not the box — makes the whole lower edge) */}
-          <div data-stage className="relative h-[calc(64svh+22vw)] lg:absolute lg:inset-x-0 lg:-top-[5%] lg:h-[110%] lg:will-change-transform">
+              phones: the whole photograph, inset) */}
+          <div data-stage className="relative mx-auto mt-5 aspect-[736/899] w-[min(100%-2.5rem,34rem)] lg:absolute lg:mx-0 lg:mt-0 lg:aspect-auto lg:w-auto lg:inset-x-0 lg:-top-[5%] lg:h-[110%] lg:will-change-transform">
             {/* The picture: its studio wall painted behind it, the photograph standing whole at the
                 right (desktop) and filling the frame on phones */}
             <div
@@ -213,15 +213,15 @@ export function StylingRibbonSection() {
             </div>
           </div>
 
-          {/* The ribbon on the picture's lower edge (phones) */}
+          {/* A short length of the ribbon, between the picture and the heading (phones): its ends fade */}
           <div
             data-ribbon="h"
             aria-hidden
-            className="pointer-events-none absolute left-[-4%] top-[64svh] z-10 aspect-[1800/709] w-[108%] -translate-y-1/2 lg:hidden"
+            className="pointer-events-none relative mx-auto mt-9 aspect-[1800/709] w-[min(62%,17rem)] [mask-image:linear-gradient(90deg,transparent,black_16%,black_84%,transparent)] lg:hidden"
           >
             <div data-ribbon-float className="h-full w-full will-change-transform">
               <div data-ribbon-clip className="relative h-full w-full">
-                <Image src={ribbonH} alt="" fill unoptimized className="object-contain" style={{ filter: shadow }} />
+                <Image src={ribbonH} alt="" fill unoptimized className="object-contain" />
                 <div
                   className="absolute inset-0 overflow-hidden opacity-40"
                   style={{ maskImage: `url(${ribbonH.src})`, maskSize: "100% 100%", WebkitMaskImage: `url(${ribbonH.src})`, WebkitMaskSize: "100% 100%" }}
@@ -233,7 +233,7 @@ export function StylingRibbonSection() {
           </div>
 
           {/* Text: centred in the space left of the ribbon, with an even rhythm */}
-          <div className="relative flex items-center px-7 pb-14 pt-10 sm:px-12 lg:h-full lg:w-[calc(54%-12cqh)] lg:justify-center lg:px-[6%] lg:py-12">
+          <div className="relative flex items-center justify-center px-7 pb-16 pt-7 text-center sm:px-12 lg:h-full lg:text-left lg:w-[calc(54%-12cqh)] lg:justify-center lg:px-[6%] lg:py-12">
             <div className="w-full max-w-[26rem]">
               <p data-eyebrow className="label-caps text-[0.68rem] text-house-gold-deep [letter-spacing:0.35em]">
                 Akshéon · The Style
@@ -247,11 +247,11 @@ export function StylingRibbonSection() {
                   </span>
                 ))}
               </h2>
-              <p data-body className="mt-5 max-w-[22rem] text-[1rem] leading-[1.7]">
+              <p data-body className="mx-auto mt-5 max-w-[19rem] text-[1rem] leading-[1.7] lg:mx-0 lg:max-w-[22rem]">
                 Styling is the final stitch: every look begins with who you are and where you are going.
               </p>
 
-              <ul className="mt-7 space-y-2.5 border-t border-house-umber-deep/15 pt-6">
+              <ul className="mt-7 space-y-2.5 border-t border-house-umber-deep/15 pt-6 max-lg:grid max-lg:justify-center">
                 {POINTS.map((p) => (
                   <li key={p} data-point className="label-caps flex items-center gap-4 text-[0.66rem] text-house-umber-deep">
                     <span aria-hidden className="block size-[6px] shrink-0 rotate-45 border border-house-gold" />
@@ -260,7 +260,7 @@ export function StylingRibbonSection() {
                 ))}
               </ul>
 
-              <div data-ctas className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-5">
+              <div data-ctas className="mt-9 flex items-center gap-x-8 gap-y-6 max-lg:flex-col lg:flex-wrap">
                 <Link
                   href="/the-style/personal-stylist"
                   className="label-caps inline-flex min-h-14 items-center justify-center rounded-full border border-house-umber-deep bg-house-umber-deep px-10 text-house-parchment transition-colors duration-500 hover:border-house-gold-deep hover:bg-house-gold-deep"
@@ -269,7 +269,6 @@ export function StylingRibbonSection() {
                 </Link>
                 <Link href="/the-style/consultation" className="underline-link group text-[0.72rem] text-house-umber-deep">
                   Online Consultation
-                  <ArrowIcon className="text-sm transition-transform duration-500 group-hover:translate-x-1" />
                 </Link>
               </div>
             </div>

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useCallback, useLayoutEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
+import { SearchBar } from "./SearchBar";
+import { CartDrawer } from "@/components/commerce/CartDrawer";
+import { countOf, openBag, useBag } from "@/lib/bag";
 import { NAV_MAIN } from "./navigation";
 import { BagIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/ui/Icons";
 
@@ -26,6 +29,10 @@ export function Nav({ overlay = false }: { overlay?: boolean }) {
   const [ready, setReady] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const { bag, open: bagOpen } = useBag();
+  const inBag = countOf(bag);
 
   useLayoutEffect(() => {
     if (!overlay) return;
@@ -45,7 +52,8 @@ export function Nav({ overlay = false }: { overlay?: boolean }) {
     };
   }, [overlay]);
 
-  const transparent = overlay && !scrolled;
+  // While the search is open the nav is solid, so the bar reads as part of it.
+  const transparent = overlay && !scrolled && !searchOpen;
 
   return (
     <>
@@ -71,24 +79,10 @@ export function Nav({ overlay = false }: { overlay?: boolean }) {
             <nav aria-label="Main" className="hidden xl:block">
               <ul className="flex items-center gap-8 2xl:gap-10">
                 {NAV_MAIN.map((item) => (
-                  <li key={item.href} className={item.children ? "group relative" : undefined}>
-                    <Link href={item.href} className="nav-link" aria-haspopup={item.children ? "true" : undefined}>
+                  <li key={item.href}>
+                    <Link href={item.href} className="nav-link">
                       {item.label}
                     </Link>
-                    {/* A small menu under the item (Styling → Personal styling, Beauty): on hover or keyboard focus */}
-                    {item.children && (
-                      <div className="invisible absolute left-1/2 top-full z-10 -translate-x-1/2 pt-5 opacity-0 transition-[opacity,visibility] duration-300 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-                        <ul className="min-w-[13rem] rounded-2xl border border-[var(--house-border)] bg-house-ivory p-2 text-house-ink shadow-[0_24px_48px_-24px_color-mix(in_srgb,var(--house-black)_45%,transparent)]">
-                          {item.children.map((c) => (
-                            <li key={c.href + c.label}>
-                              <Link href={c.href} className="label-caps flex min-h-11 items-center rounded-xl px-4 text-[0.66rem] transition-colors duration-300 hover:bg-house-parchment">
-                                {c.label}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -100,24 +94,50 @@ export function Nav({ overlay = false }: { overlay?: boolean }) {
 
           {/* Right: icons */}
           <div className="flex items-center justify-end gap-1 text-[1.3rem] text-world-text md:gap-3">
-            <Link href="/shop" aria-label="Search" className="flex size-11 items-center justify-center transition-colors hover:text-world-accent">
+            <button
+              type="button"
+              onClick={() => setSearchOpen((o) => !o)}
+              aria-label={searchOpen ? "Close search" : "Search"}
+              aria-expanded={searchOpen}
+              className="flex size-11 items-center justify-center transition-colors hover:text-world-accent"
+            >
               <SearchIcon />
-            </Link>
+            </button>
             {/* Hidden on phones (it is in the menu) so the wordmark stays centred. */}
-            <Link href="/account" aria-label="Account" className="hidden size-11 items-center justify-center transition-colors hover:text-world-accent sm:flex">
+            <Link href="/account/login" aria-label="Account" className="hidden size-11 items-center justify-center transition-colors hover:text-world-accent sm:flex">
               <UserIcon />
             </Link>
             <Link href="/account/wishlist" aria-label="Wishlist" className="hidden size-11 items-center justify-center transition-colors hover:text-world-accent sm:flex">
               <HeartIcon />
             </Link>
-            <Link href="/cart" aria-label="Bag" className="-mr-2 flex size-11 items-center justify-center transition-colors hover:text-world-accent">
+            <button
+              type="button"
+              onClick={openBag}
+              aria-label={inBag ? `Bag, ${inBag === 1 ? "1 piece" : `${inBag} pieces`}` : "Bag"}
+              aria-expanded={bagOpen}
+              className="relative -mr-2 flex size-11 items-center justify-center transition-colors hover:text-world-accent"
+            >
               <BagIcon />
-            </Link>
+              {inBag > 0 && (
+                <span aria-hidden className="absolute right-0.5 top-1 flex h-[1.1rem] min-w-[1.1rem] items-center justify-center rounded-full bg-house-gold px-1 text-[0.62rem] leading-none text-house-black">
+                  {inBag}
+                </span>
+              )}
+            </button>
           </div>
         </div>
+        <SearchBar open={searchOpen} onClose={closeSearch} />
       </header>
       {/* Outside the header: its backdrop-filter would otherwise trap this fixed overlay. */}
-      <MobileMenu open={mobileOpen} onClose={closeMobile} />
+      <MobileMenu
+        open={mobileOpen}
+        onClose={closeMobile}
+        onBag={() => {
+          setMobileOpen(false);
+          openBag();
+        }}
+      />
+      <CartDrawer />
     </>
   );
 }

@@ -7,6 +7,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "lenis/dist/lenis.css";
 
 gsap.registerPlugin(ScrollTrigger);
+// A phone's address bar sliding away is not a resize worth measuring the whole page again for.
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 let instance: Lenis | null = null;
 let pauses = 0;
@@ -20,6 +22,12 @@ export function pauseSmoothScroll() {
 export function resumeSmoothScroll() {
   pauses = Math.max(0, pauses - 1);
   if (pauses === 0) instance?.start();
+}
+
+/** Jump to a scroll position at once, through Lenis when it is running (so the two agree). */
+export function jumpTo(y: number) {
+  if (instance) instance.scrollTo(y, { immediate: true, force: true });
+  else window.scrollTo(0, y);
 }
 
 /**
@@ -42,11 +50,29 @@ export function SmoothScroll() {
     if (pauses > 0) lenis.stop();
 
     lenis.on("scroll", ScrollTrigger.update);
-    const tick = (time: number) => lenis.raf(time * 1000);
+    // A new page starts at its top. A glide still running when a link is followed would otherwise
+    // carry on into the new page and leave it part way down. Back, forward and #links keep the
+    // position the browser gives them.
+    let path = window.location.pathname;
+    let returning = false;
+    const onPop = () => (returning = true);
+    window.addEventListener("popstate", onPop);
+    const tick = (time: number) => {
+      if (path !== window.location.pathname) {
+        path = window.location.pathname;
+        if (returning || window.location.hash) {
+          lenis.stop(); // ends the glide where it is
+          if (pauses === 0) lenis.start();
+        } else lenis.scrollTo(0, { immediate: true, force: true });
+        returning = false;
+      }
+      lenis.raf(time * 1000);
+    };
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
     return () => {
+      window.removeEventListener("popstate", onPop);
       gsap.ticker.remove(tick);
       lenis.destroy();
       if (instance === lenis) instance = null;

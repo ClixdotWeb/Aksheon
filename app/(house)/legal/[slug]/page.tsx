@@ -7,6 +7,9 @@ const LEGAL_PAGES = {
   "shipping-returns": "Shipping & Returns",
 } as const;
 
+// Every page here is built ahead of time and is nothing without its slug: no placeholder to show first.
+export const instant = false;
+
 export function generateStaticParams() {
   return Object.keys(LEGAL_PAGES).map((slug) => ({ slug }));
 }

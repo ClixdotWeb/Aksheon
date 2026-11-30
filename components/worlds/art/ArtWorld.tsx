@@ -5,7 +5,7 @@ import type { WorldTheme } from "@/themes/types";
 import { photo, WORLD_PHOTO } from "@/lib/media";
 import { ShopListing } from "@/components/commerce/ShopListing";
 import { Container } from "@/components/ui/Section";
-import { DoorHero, doorActionClass } from "../DoorHero";
+import { DoorHero } from "../DoorHero";
 import { ArtLetters } from "./ArtLetters";
 import { ArtMuseum } from "./ArtMuseum";
 import galleryBench from "@/public/assets/collections/collection-banner/tble.jpg";
@@ -36,13 +36,6 @@ export function ArtWorld({ world, eyebrow, products }: { world: WorldTheme; eyeb
         eyebrow={eyebrow}
         title={world.shortName}
         line="Creative, expressive and unconventional: pieces made like paintings, by hand, one at a time."
-        action={
-          products.length ? (
-            <Link href="#shop" className={doorActionClass}>
-              Discover the pieces <span aria-hidden>→</span>
-            </Link>
-          ) : undefined
-        }
       />
 
       {/* ── THE ART OF AKSHÉON: a mounted photograph and a short passage, signed ── */}

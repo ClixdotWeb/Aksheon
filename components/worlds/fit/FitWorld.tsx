@@ -9,7 +9,7 @@ import { FitEditorial } from "./FitEditorial";
 import { MagneticLink } from "./Interactive";
 import studio from "@/public/assets/collections/collection-banner/thefitbanner.jpg";
 import { OrbitCarousel } from "./OrbitCarousel";
-import { DoorHero, doorActionClass } from "../DoorHero";
+import { DoorHero } from "../DoorHero";
 
 /**
  * The Fit — young, energetic, confident, effortless (CLAUDE.md §3.2), set in the house's
@@ -45,11 +45,6 @@ export function FitWorld({
         eyebrow={eyebrow}
         title={world.shortName}
         line="Young, confident and effortless: sharp tailoring and easy pieces made for every day."
-        action={
-          <MagneticLink href="#shop" className={doorActionClass}>
-            Shop The Fit
-          </MagneticLink>
-        }
       />
 
       {/* ── ORBIT: the pieces circle what the page is about; scrolling dives into

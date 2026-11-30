@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { Logo } from "./Logo";
+import { houseVars } from "@/themes";
 import { NAV_MAIN, NAV_SECONDARY } from "./navigation";
 import { BagIcon, CloseIcon, HeartIcon, UserIcon } from "@/components/ui/Icons";
 
-export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** The menu on phones and tablets: the same house ivory in every world. */
+export function MobileMenu({ open, onClose, onBag }: { open: boolean; onClose: () => void; onBag: () => void }) {
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -26,7 +28,8 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
       aria-label="Menu"
       data-lenis-prevent
       inert={!open}
-      className={`fixed inset-0 z-[60] flex flex-col bg-world-bg text-world-text transition duration-(--world-duration) ease-world xl:hidden ${
+      style={houseVars()}
+      className={`fixed inset-0 z-[60] flex flex-col bg-world-bg font-sans text-world-text transition duration-(--world-duration) ease-world xl:hidden ${
         open ? "visible opacity-100" : "invisible opacity-0"
       }`}
     >
@@ -46,17 +49,6 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                 <span className="font-display text-[2.5rem] font-light leading-none">{item.label}</span>
                 <span className="label-caps text-world-accent">{String(i + 1).padStart(2, "0")}</span>
               </Link>
-              {item.children && (
-                <ul className="-mt-2 flex flex-wrap gap-x-6 gap-y-1 pb-5">
-                  {item.children.map((c) => (
-                    <li key={c.href + c.label}>
-                      <Link href={c.href} onClick={onClose} className="label-caps flex min-h-11 items-center text-[0.68rem] text-world-muted">
-                        {c.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </li>
           ))}
         </ul>
@@ -72,15 +64,15 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
       </nav>
 
       <div className="grid grid-cols-3 border-t border-world-border">
-        <Link href="/account" onClick={onClose} className="label-caps flex min-h-14 items-center justify-center gap-2 border-r border-world-border px-2 text-[0.62rem]">
+        <Link href="/account/login" onClick={onClose} className="label-caps flex min-h-14 items-center justify-center gap-2 border-r border-world-border px-2 text-[0.62rem]">
           <UserIcon className="text-base" /> Account
         </Link>
         <Link href="/account/wishlist" onClick={onClose} className="label-caps flex min-h-14 items-center justify-center gap-2 border-r border-world-border px-2 text-[0.62rem]">
           <HeartIcon className="text-base" /> Wishlist
         </Link>
-        <Link href="/cart" onClick={onClose} className="label-caps flex min-h-14 items-center justify-center gap-2 px-2 text-[0.62rem]">
+        <button type="button" onClick={onBag} className="label-caps flex min-h-14 items-center justify-center gap-2 px-2 text-[0.62rem]">
           <BagIcon className="text-base" /> Bag
-        </Link>
+        </button>
       </div>
     </div>
   );

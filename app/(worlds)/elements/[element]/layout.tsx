@@ -6,6 +6,10 @@ import { NextCollection } from "@/components/worlds/NextCollection";
 // Sets the world theme for an Element and everything beneath it (CLAUDE.md §3, §8.2).
 // Unknown elements 404 via isElementId (dynamicParams is not allowed with Cache Components).
 
+// The whole frame (palette, fonts, nav) depends on which Element it is, and all five are built ahead of time,
+// so there is no neutral placeholder to show first: these routes may wait for their params.
+export const instant = false;
+
 export function generateStaticParams() {
   return ELEMENT_IDS.map((element) => ({ element }));
 }

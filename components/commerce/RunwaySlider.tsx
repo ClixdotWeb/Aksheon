@@ -340,13 +340,13 @@ export function RunwaySlider({
 
       {/* Controls: previous / next at the left and right corners */}
       <div className="mx-auto mt-2 flex w-full max-w-[1440px] items-center justify-between px-5 md:px-10">
-        <button type="button" onClick={() => goTo(st.current.pos - 1)} aria-label="Previous piece" className="flex size-12 items-center justify-center text-world-text transition-transform duration-500 hover:-translate-x-1">
+        <button type="button" onClick={() => goTo(st.current.pos - 1)} aria-label="Previous piece" className="flex size-14 items-center justify-center rounded-full border border-world-text/70 text-world-text transition-colors duration-500 hover:bg-world-text hover:text-world-bg">
           <span aria-hidden className="text-xl">←</span>
         </button>
         <span className="sr-only" aria-live="polite">
           {active + 1} of {n}
         </span>
-        <button type="button" onClick={() => goTo(st.current.pos + 1)} aria-label="Next piece" className="flex size-12 items-center justify-center text-world-text transition-transform duration-500 hover:translate-x-1">
+        <button type="button" onClick={() => goTo(st.current.pos + 1)} aria-label="Next piece" className="flex size-14 items-center justify-center rounded-full border border-world-text/70 text-world-text transition-colors duration-500 hover:bg-world-text hover:text-world-bg">
           <span aria-hidden className="text-xl">→</span>
         </button>
       </div>

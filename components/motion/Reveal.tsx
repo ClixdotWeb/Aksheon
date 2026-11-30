@@ -17,7 +17,7 @@ export function Reveal({
   children,
   threshold = 0.2,
 }: {
-  as?: "div" | "section" | "ul" | "header";
+  as?: "div" | "section" | "ul" | "ol" | "header";
   className?: string;
   children: React.ReactNode;
   threshold?: number;

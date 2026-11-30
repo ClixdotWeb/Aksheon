@@ -8,7 +8,6 @@ import { Observer } from "gsap/Observer";
 import { useGSAP } from "@gsap/react";
 import { ELEMENT_IDS, type ElementId } from "@/themes/types";
 import { photo, WORLD_PHOTO } from "@/lib/media";
-import { ArrowIcon } from "@/components/ui/Icons";
 import { createSceneDissolve, thresholdFor, type SceneDissolve, type SceneState } from "@/components/motion/inkShader";
 import { pauseSmoothScroll, resumeSmoothScroll } from "@/components/motion/SmoothScroll";
 
@@ -104,6 +103,7 @@ export function CollectionDoors() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [active, setActive] = useState(0);
   const go = useRef<(to: number) => void>(() => {});
+  const last = useRef(0); // where the visitor was: a page returned to opens there
 
   useGSAP(
     (_ctx, contextSafe) => {
@@ -112,11 +112,20 @@ export function CollectionDoors() {
       const q = gsap.utils.selector(stage);
       const part = (i: number, sel: string) => q(`[data-scene="${i}"] ${sel}`);
       const scene = (i: number) => q(`[data-scene="${i}"]`);
-      const label = (i: number) => q(`[data-rail-label="${i}"]`);
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const wrap = (i: number) => (i + N) % N;
 
-      let index = 0;
+      // The progress rail answers the gesture at once, ahead of the picture: set on the elements
+      // themselves, so nothing re-renders while a chapter is changing.
+      const mark = (to: number) => {
+        q("[data-rail]").forEach((el, i) => {
+          if (i === to) el.setAttribute("aria-current", "step");
+          else el.removeAttribute("aria-current");
+        });
+        q("[data-rail-label]").forEach((el, i) => gsap.to(el, { opacity: i === to ? 1 : 0, duration: 0.2, overwrite: true }));
+      };
+
+      let index = last.current;
       let busy = false;
 
       // ── Scene dissolve renderer: drawn once per frame from the ticker, only while on ──
@@ -179,20 +188,21 @@ export function CollectionDoors() {
       };
       const setPreEnter = (i: number, dir: 1 | -1) => {
         setNeutral(i);
-        gsap.set(part(i, "[data-word]"), { yPercent: dir > 0 ? 110 : -110 });
+        gsap.set(part(i, "[data-word]"), { y: 0, yPercent: dir > 0 ? 110 : -110 });
         gsap.set(part(i, "[data-line]"), { opacity: 0, y: dir > 0 ? 14 : -14 });
         gsap.set(part(i, "[data-cta]"), { scaleX: 0.15, scaleY: 0.08, opacity: 0 });
         gsap.set(part(i, "[data-cta-label]"), { opacity: 0 });
       };
       const setRest = (i: number) => {
         setNeutral(i);
-        gsap.set(part(i, "[data-word]"), { yPercent: 0 });
+        gsap.set(part(i, "[data-word]"), { y: 0, yPercent: 0 });
         gsap.set(part(i, "[data-line]"), { opacity: 1, y: 0 });
         gsap.set(part(i, "[data-cta]"), { scaleX: 1, scaleY: 1, opacity: 1 });
         gsap.set(part(i, "[data-cta-label]"), { opacity: 1 });
       };
-      q("[data-scene]").forEach((el, i) => gsap.set(el, { autoAlpha: i === 0 ? 1 : 0 }));
-      setRest(0);
+      q("[data-scene]").forEach((el, i) => gsap.set(el, { autoAlpha: i === index ? 1 : 0 }));
+      setRest(index);
+      mark(index);
       gsap.set(canvas, { autoAlpha: 0 });
 
       // ── Ambient loops: slow drift per chapter + one shared breathing light ──
@@ -219,8 +229,8 @@ export function CollectionDoors() {
         if (!glowLoop) return;
         gsap.fromTo(glowEl, { opacity: 0 }, { opacity: 0.5, duration: 1.2, ease: "sine.out", onComplete: () => void glowLoop.invalidate().restart() });
       };
-      startAmbient(0);
-      preloadAround(0);
+      startAmbient(index);
+      preloadAround(index);
 
       // ── Mouse parallax in IDLE (scene ±12px, title ±2px, opposite); frozen during a change ──
       const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -243,6 +253,7 @@ export function CollectionDoors() {
 
       const finish = (from: number, to: number) => {
         index = to;
+        last.current = to;
         busy = false;
         par.x = 0; // parallax eases back in from neutral
         par.y = 0;
@@ -257,9 +268,7 @@ export function CollectionDoors() {
         gsap
           .timeline({ onComplete: () => finish(from, to) })
           .to(scene(from), { autoAlpha: 0, duration: 0.4 }, 0)
-          .to(scene(to), { autoAlpha: 1, duration: 0.4 }, 0)
-          .to(label(from), { opacity: 0, duration: 0.2 }, 0)
-          .to(label(to), { opacity: 1, duration: 0.2 }, 0.2);
+          .to(scene(to), { autoAlpha: 1, duration: 0.4 }, 0);
       };
 
       // ── One chapter change: a single continuous timeline ──
@@ -270,6 +279,7 @@ export function CollectionDoors() {
           to = wrap(to);
         }
         busy = true;
+        mark(to);
         const from = index;
         // Direction of travel: the step asked for (so The Future → The Couture still moves
         // forward), or, for a jump from the rail, which way along the list it goes.
@@ -325,7 +335,7 @@ export function CollectionDoors() {
           .to(part(from, "[data-cta-label]"), { opacity: 0, duration: 0.12 }, 0.05)
           .to(part(from, "[data-cta]"), { scaleX: 0.15, scaleY: 0.08, duration: 0.24, ease: "power3.in" }, 0.08)
           .to(part(from, "[data-cta]"), { opacity: 0, duration: 0.08 }, 0.3)
-          .to([...label(from), ...q("[data-hint]")], { opacity: 0, y: 6, duration: 0.25, ease: "power2.in" }, 0)
+          .to(q("[data-hint]"), { opacity: 0, y: 6, duration: 0.25, ease: "power2.in" }, 0)
           .to(glowEl, { opacity: 0, duration: 0.3, ease: "sine.inOut" }, 0)
           .to(canvas, { autoAlpha: 1, duration: 0.12, ease: "none" }, 0)
           // Camera push (forward) or pull back (backward), slightly dimming — on the canvas,
@@ -360,7 +370,7 @@ export function CollectionDoors() {
           .set(part(to, "[data-cta]"), { opacity: 1 }, 1.2)
           .to(part(to, "[data-cta]"), { scaleX: 1, scaleY: 1, duration: 0.3, ease: "power3.out" }, 1.2)
           .to(part(to, "[data-cta-label]"), { opacity: 1, duration: 0.2 }, 1.42)
-          .fromTo([...label(to), ...q("[data-hint]")], { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 1.42);
+          .fromTo(q("[data-hint]"), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 1.42);
       });
       go.current = (i: number) => change(i);
 
@@ -469,7 +479,7 @@ export function CollectionDoors() {
             </div>
 
             {/* L4 content (above the dissolve canvas and the shared shade) */}
-            <div className="absolute inset-0 z-40 flex flex-col items-center justify-center px-6 pt-[6svh] text-center text-house-ivory">
+            <div className="absolute inset-0 z-40 flex flex-col items-center justify-center px-6 pt-[6svh] max-sm:px-12 text-center text-house-ivory">
               <div data-par-title className="flex flex-col items-center will-change-transform">
                 <h2 className="heading-caps text-[clamp(3rem,8.5vw,8rem)] leading-[0.95] [text-shadow:0_4px_40px_rgba(0,0,0,0.55)]">
                   <span className="sr-only">{d.title}</span>
@@ -494,7 +504,6 @@ export function CollectionDoors() {
                 >
                   <span data-cta-label className="inline-flex items-center gap-3">
                     {d.cta}
-                    <ArrowIcon className="text-sm transition-transform duration-500 group-hover:translate-x-1" />
                   </span>
                 </Link>
               </div>
@@ -518,7 +527,7 @@ export function CollectionDoors() {
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-30 h-40 bg-gradient-to-b from-house-black/60 to-transparent" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-1/3 bg-gradient-to-t from-house-black/55 to-transparent" />
 
-      {/* Side label / progress rail (labels are animated, never re-rendered mid-change) */}
+      {/* Side label / progress rail (moved by mark(), never re-rendered mid-change) */}
       <nav aria-label="Collections" className="absolute left-5 top-1/2 z-50 -translate-y-1/2 md:left-10">
         <ol className="relative flex flex-col gap-7">
           <span aria-hidden className="absolute bottom-2 left-[6px] top-2 w-px bg-house-ivory/25" />
@@ -528,14 +537,12 @@ export function CollectionDoors() {
                 type="button"
                 onClick={() => go.current(i)}
                 aria-label={`Go to ${DOORS[id].title}`}
-                aria-current={active === i ? "step" : undefined}
-                className="flex size-[13px] items-center justify-center"
+                data-rail
+                // Moved by mark() from here on; constant, so React never sets it back
+                aria-current={i === 0 ? "step" : undefined}
+                className="group/rail flex size-[13px] items-center justify-center"
               >
-                <span
-                  className={`block size-[9px] rotate-45 border transition-all duration-500 ${
-                    active === i ? "scale-125 border-house-gold-light bg-house-gold-light" : "border-house-ivory/60 bg-house-black"
-                  }`}
-                />
+                <span className="block size-[9px] rotate-45 border border-house-ivory/60 bg-house-black transition-[scale,background-color,border-color] duration-200 group-aria-[current=step]/rail:scale-125 group-aria-[current=step]/rail:border-house-gold-light group-aria-[current=step]/rail:bg-house-gold-light" />
               </button>
               <span
                 data-rail-label={i}

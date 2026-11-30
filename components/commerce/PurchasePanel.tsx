@@ -1,83 +1,132 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
-import { HeartIcon, ChatIcon } from "@/components/ui/Icons";
+import { addToBag, CUSTOM_SIZE, useBag } from "@/lib/bag";
+import { measuresFor, writeMeasures } from "@/lib/measures";
+import { MeasurePanel } from "./MeasurePanel";
+import { QtyStepper } from "./BagParts";
+import { useSize } from "./SizeChoice";
 
-/** Size selection and the three paths every piece offers: bag, made to measure, styling. */
+/**
+ * Size, quantity, then the two ways on: Buy now goes straight to the one-page checkout with just
+ * this piece; Add to bag keeps looking. Custom size opens the measures (MeasurePanel), and is only
+ * chosen once they are given.
+ */
 export function PurchasePanel({ product }: { product: Product }) {
-  const [size, setSize] = useState<string | null>(product.variants.length === 1 ? product.variants[0].size ?? null : null);
-  const [pincode, setPincode] = useState("");
+  const router = useRouter();
+  const { size, setSize } = useSize();
+  const [qty, setQuantity] = useState(1);
+  const [asked, setAsked] = useState(false); // a size was needed and not chosen
+  const [measuring, setMeasuring] = useState(false);
+  const sizes = useRef<HTMLFieldSetElement>(null);
+  const afterPanel = useRef<(() => void) | null>(null);
+  const measures = measuresFor(product, useBag().measures);
+
+  // Leaving by the back button closes the panel: this page is kept for a return.
+  useEffect(() => () => setMeasuring(false), []);
+
+  const withSize = (then: (size: string) => void) => {
+    if (size === CUSTOM_SIZE && !measures) return setMeasuring(true);
+    if (size) return then(size);
+    setAsked(true);
+    sizes.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+  };
+
+  const buy = (s: string) => router.push(`/checkout?${new URLSearchParams({ buy: product.slug, size: s, qty: String(qty) })}`);
+  const add = (s: string) => addToBag({ slug: product.slug, size: s, qty, measures: s === CUSTOM_SIZE ? (measures ?? undefined) : undefined });
+
+  const sizeButton = (value: string, available = true) => (
+    <button
+      key={value}
+      type="button"
+      disabled={!available}
+      aria-pressed={size === value}
+      aria-haspopup={value === CUSTOM_SIZE ? "dialog" : undefined}
+      onClick={() => {
+        setAsked(false);
+        if (value === CUSTOM_SIZE) setMeasuring(true);
+        else setSize(value);
+      }}
+      className={`min-h-11 min-w-13 border px-4 text-[0.86rem] uppercase tracking-[0.08em] transition-colors duration-300 disabled:opacity-35 ${
+        size === value ? "border-world-text bg-world-text text-world-bg" : "border-world-text/35 text-world-text hover:border-world-text"
+      }`}
+    >
+      {value}
+    </button>
+  );
 
   return (
-    <div className="flex flex-col gap-7">
-      <fieldset>
-        <div className="flex items-center justify-between">
-          <legend className="label-caps text-[0.625rem]">Size{size ? ` · ${size}` : ""}</legend>
-          <Link href="/legal/shipping-returns" className="text-sm text-world-muted underline-offset-4 hover:underline">
-            Size guide
+    <div className="flex flex-col gap-8">
+      <fieldset ref={sizes} aria-describedby={asked ? "size-note" : undefined}>
+        <div className="flex items-center justify-between gap-4">
+          <legend className="label-caps text-[0.68rem]">Size</legend>
+          <Link href="/bespoke#measure" className="text-[0.86rem] text-world-muted underline underline-offset-4 hover:text-world-text">
+            How to measure
           </Link>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {product.variants.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              disabled={!v.available}
-              aria-pressed={size === v.size}
-              onClick={() => setSize(v.size ?? null)}
-              className={`min-h-12 min-w-14 border px-3 text-sm transition-colors disabled:opacity-40 ${
-                size === v.size ? "border-world-text bg-world-text text-world-bg" : "border-world-border hover:border-world-text"
-              }`}
-            >
-              {v.size}
-            </button>
-          ))}
+        <div className="mt-4 flex flex-wrap gap-3">
+          {product.variants.map((v) => v.size && sizeButton(v.size, v.available))}
+          {product.customizable && sizeButton(CUSTOM_SIZE)}
         </div>
-        {product.customizable && (
-          <Link href={`/bespoke?from=${product.slug}`} className="mt-4 inline-block text-sm text-world-accent underline-offset-4 hover:underline">
-            Made to measure: crafted to your measurements in the atelier
-          </Link>
+        <p id="size-note" role="status" className="mt-3 min-h-6 text-[0.86rem] leading-relaxed text-world-muted">
+          {asked ? "Please choose a size." : size === CUSTOM_SIZE && measures ? writeMeasures(measures, product.gender) : ""}
+        </p>
+        {size === CUSTOM_SIZE && measures && (
+          <button type="button" onClick={() => setMeasuring(true)} className="mt-1 min-h-9 text-[0.86rem] text-world-text underline underline-offset-4">
+            {measures.by === "self" ? "Edit measures" : "Edit fitting"}
+          </button>
         )}
       </fieldset>
+      {product.customizable && (
+        <MeasurePanel
+          product={product}
+          qty={qty}
+          open={measuring}
+          onClose={() => setMeasuring(false)}
+          onSaved={() => setSize(CUSTOM_SIZE)}
+          onBuy={() => {
+            setMeasuring(false);
+            buy(CUSTOM_SIZE);
+          }}
+          onAdd={() => {
+            // The bag opens once this has slid away: one panel at a time holds the page still.
+            afterPanel.current = () => add(CUSTOM_SIZE);
+            setMeasuring(false);
+          }}
+          onClosed={() => {
+            afterPanel.current?.();
+            afterPanel.current = null;
+          }}
+        />
+      )}
 
-      <div className="flex flex-col gap-2.5">
-        <div className="flex gap-2.5">
-          {/* TODO: cart service — prices are always confirmed server-side (CLAUDE.md §11.6). */}
-          <button
-            type="button"
-            disabled={!size}
-            className="label-caps min-h-14 flex-1 rounded-full bg-world-text text-world-bg transition-colors hover:bg-world-accent disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {size ? "Add to bag" : "Select a size"}
-          </button>
-          <button type="button" aria-label="Add to wishlist" className="flex size-14 items-center justify-center rounded-full border border-world-border text-lg hover:border-world-text">
-            <HeartIcon />
-          </button>
-        </div>
-        <Link href="/the-style/consultation" className="label-caps flex min-h-13 items-center justify-center rounded-full border border-world-text transition-colors hover:bg-world-text hover:text-world-bg">
-          Book a styling session for this piece
-        </Link>
-        <Link href="/contact" className="flex min-h-11 items-center justify-center gap-2 text-sm text-world-muted hover:text-world-text">
-          <ChatIcon /> Ask the concierge
-        </Link>
+      <div className="-mt-4 flex items-center gap-8">
+        <span className="label-caps text-[0.68rem]">Quantity</span>
+        <QtyStepper qty={qty} onChange={setQuantity} label={product.name} />
       </div>
 
-      <form className="flex items-end gap-3 bg-world-surface p-4" onSubmit={(e) => e.preventDefault()}>
-        <label className="flex flex-1 flex-col gap-1">
-          <span className="label-caps text-[0.625rem] text-world-muted">Delivery estimate</span>
-          <input
-            inputMode="numeric"
-            maxLength={6}
-            value={pincode}
-            onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
-            placeholder="Pincode"
-            className="min-h-10 border-b border-world-border bg-transparent text-base outline-none placeholder:text-world-muted"
-          />
-        </label>
-        <button type="submit" className="nav-link">Check</button>
-      </form>
+      <div>
+        <p className="text-[0.9rem] text-world-muted">{product.availability ? product.availability : product.madeToOrder ? `Made to order: ready in about ${product.leadTimeDays} days` : "Ready to ship"}</p>
+        <div className="mt-4 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => withSize(buy)}
+            className="label-caps min-h-14 border border-world-text bg-world-text text-world-bg transition-colors duration-500 hover:bg-transparent hover:text-world-text"
+          >
+            Buy now
+          </button>
+          <button
+            type="button"
+            onClick={() => withSize(add)}
+            className="label-caps min-h-14 border border-world-text text-world-text transition-colors duration-500 hover:bg-world-text hover:text-world-bg"
+          >
+            Add to bag
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

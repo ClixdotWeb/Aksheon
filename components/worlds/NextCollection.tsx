@@ -13,7 +13,7 @@ export function NextCollection({ current }: { current: ElementId }) {
     <div className="flex justify-center px-5 pb-20 pt-6 md:pb-24">
       <Link
         href={`/elements/${next}`}
-        className="label-caps inline-flex min-h-14 items-center justify-center rounded-full border border-world-text px-10 text-world-text transition-colors duration-500 hover:bg-world-text hover:text-world-bg"
+        className="label-caps inline-flex min-h-14 items-center justify-center whitespace-nowrap rounded-full border border-world-text px-10 text-world-text max-sm:px-6 max-sm:text-[0.6rem] max-sm:[letter-spacing:0.2em] transition-colors duration-500 hover:bg-world-text hover:text-world-bg"
       >
         Next collection: {worlds[next].shortName}
       </Link>

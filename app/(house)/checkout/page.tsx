@@ -1,13 +1,15 @@
-import { PagePlaceholder } from "@/components/ui/PagePlaceholder";
+import { Suspense } from "react";
+import { Checkout } from "@/components/commerce/Checkout";
 
 export const metadata = { title: "Checkout" };
 
-export default function Page() {
+// Checkout on one page, confirmation included (components/commerce/Checkout.tsx). World: house.
+export default function CheckoutPage() {
   return (
-    <PagePlaceholder
-      eyebrow="Akshéon"
-      title="Checkout"
-      sections={["Contact (guest allowed)","Delivery","Payment — Razorpay (INR) / Stripe (international)","Confirmation, invite to create an account"]}
-    />
+    <div data-text-static className="min-h-[70svh]">
+      <Suspense fallback={null}>
+        <Checkout />
+      </Suspense>
+    </div>
   );
 }

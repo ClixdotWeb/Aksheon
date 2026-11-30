@@ -1,5 +1,4 @@
 ﻿import Link from "next/link";
-import { ArrowIcon } from "./Icons";
 import { Reveal } from "@/components/motion/Reveal";
 import { SplitText } from "@/components/motion/SplitText";
 
@@ -55,7 +54,6 @@ export function TextLink({ href, children }: { href: string; children: React.Rea
   return (
     <Link href={href} className="nav-link group">
       {children}
-      <ArrowIcon className="text-sm transition-transform duration-(--world-duration) ease-world group-hover:translate-x-1" />
     </Link>
   );
 }

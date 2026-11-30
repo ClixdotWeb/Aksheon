@@ -1,19 +1,12 @@
-// Main navigation — short labels; Styling opens a small menu holding Beauty.
+// Main navigation — short labels; Styling is one page for styling and makeup.
 
-export type NavItem = { label: string; href: string; children?: NavItem[] };
+export type NavItem = { label: string; href: string };
 
 export const NAV_MAIN: NavItem[] = [
   { label: "Collections", href: "/elements" },
   { label: "Shop", href: "/shop" },
   { label: "Custom Fit", href: "/bespoke" },
-  {
-    label: "Styling",
-    href: "/the-style",
-    children: [
-      { label: "Personal styling", href: "/the-style" },
-      { label: "Beauty", href: "/beauty" },
-    ],
-  },
+  { label: "Styling", href: "/the-style" },
 ];
 
 export const NAV_SECONDARY: NavItem[] = [

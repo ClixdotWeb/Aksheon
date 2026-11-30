@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Dev only: hides the Next.js badge in the corner. Compile and runtime errors still show.
+  devIndicators: false,
+  // Styling and makeup share one page; the old Beauty address leads to its makeup chapter.
+  async redirects() {
+    return [{ source: "/beauty", destination: "/the-style#makeup", permanent: false }, { source: "/cart", destination: "/checkout", permanent: false }];
+  },
   // Dev only. On Windows, forwarded browser logs are written to .next/dev/logs, the
   // watcher picks the write up, the page reloads, logs again: an endless reload loop
   // that shows as constant flickering. Read browser logs in the browser's own console.

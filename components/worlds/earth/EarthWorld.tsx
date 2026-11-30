@@ -4,7 +4,8 @@ import type { Product } from "@/lib/types";
 import type { WorldTheme } from "@/themes/types";
 import { ShopListing } from "@/components/commerce/ShopListing";
 import { Reveal } from "@/components/motion/Reveal";
-import { DoorHero, doorActionClass } from "../DoorHero";
+import { SplitText } from "@/components/motion/SplitText";
+import { DoorHero } from "../DoorHero";
 import { WindBranch } from "./WindBranch";
 import { EarthStack } from "./EarthStack";
 import lookBoots from "@/public/assets/collections/collection-banner/earthb1.jpg";
@@ -14,6 +15,9 @@ import lookMoss from "@/public/assets/collections/collection-banner/erthn3.jpg";
 import heroGarden from "@/public/assets/collections/collection-banner/erth.jpg";
 import studioGown from "@/public/assets/collections/collection-banner/earthbanner.jpg";
 import { Container } from "@/components/ui/Section";
+
+/** The Earth's statement, ahead of its script words ("the land" … "with it."). */
+const STATEMENT = "Cloth that begins in the field: spun, dyed and woven slowly by hand, so it carries";
 
 /**
  * The Earth — natural, peaceful, authentic, grounded (CLAUDE.md §3.3), in the client's
@@ -49,30 +53,22 @@ export function EarthWorld({
         eyebrow={eyebrow}
         title={world.shortName}
         line="Natural, peaceful and grounded: cloth woven slowly, by hand, from the land."
-        action={
-          products.length ? (
-            <Link href="#shop" className={doorActionClass}>
-              Discover the pieces <span aria-hidden>→</span>
-            </Link>
-          ) : undefined
-        }
       />
 
       {/* ── STATEMENT: a label, a note, one sentence ─────────── */}
       <section aria-labelledby="earth-statement" className="bg-world-surface py-24 md:py-36">
-        <Reveal className="mx-auto grid max-w-[1440px] gap-10 px-5 md:grid-cols-[1fr_2fr] md:px-10">
-          <p className="label-caps rv-rise text-world-accent">{world.shortName}</p>
-          <p className="rv-rise max-w-[16rem] text-[0.9rem] leading-relaxed text-world-muted [--rv-delay:150ms]">
-            Handwoven in India,
-            <br />
-            from fibre to finish.
+        {/* The words rise letter by letter as the section comes into view, as on the home
+            page's "The Season's Edit" (Reveal + SplitText) */}
+        <Reveal className="mx-auto flex max-w-[1440px] flex-col items-center px-5 text-center md:px-10">
+          <p className="label-caps text-world-accent">
+            <SplitText text={world.shortName} />
           </p>
-          <h2
-            id="earth-statement"
-            className="rv-rise font-display text-[clamp(1.7rem,3.1vw,2.75rem)] font-light leading-[1.3] text-world-text md:col-span-2 md:mx-auto md:max-w-[52rem] md:text-center [--rv-delay:300ms]"
-          >
-            Cloth that begins in the field: spun, dyed and woven slowly by hand, so it carries{" "}
-            <span className="whitespace-nowrap font-script text-[1.25em] leading-none text-world-accent">the land</span> with it.
+          <h2 id="earth-statement" className="mt-8 max-w-[52rem] font-display text-[clamp(1.7rem,3.1vw,2.75rem)] font-light leading-[1.3] text-world-text">
+            <SplitText text={STATEMENT} step={14} delay={200} />{" "}
+            <span className="whitespace-nowrap font-script text-[1.25em] leading-none text-world-accent">
+              <SplitText text="the land" step={45} delay={200 + STATEMENT.length * 14} />
+            </span>{" "}
+            <SplitText text="with it." step={14} delay={560 + STATEMENT.length * 14} />
           </h2>
         </Reveal>
       </section>

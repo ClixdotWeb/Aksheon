@@ -258,3 +258,31 @@ than its frame; the covered slide drifts up and dims a little. Pinned (sticky) s
 ## Size
 
 S: one component (a scroll-driven stack), four slides, no data model.
+
+---
+
+## Follow-up: the "scene wipe" (https://snapa.sites.uprock.pro/), for the home banners
+
+Source: the public page, read at human speed in a headless browser; screenshots in
+`replica/screens/scene-wipe/` (reference only, never shipped).
+
+**What it does.** Between "Flat Base + Stability" and "Physical Shutter Button" the full-screen
+scene holds still while the page scrolls, and the next scene is uncovered over it along a
+straight diagonal edge. The edge enters at the bottom-right corner and sweeps to the top-left
+(t00: a sliver at the bottom-right; t01: the edge across the middle; t02: only the top-left
+corner of the old scene left). The new heading is in place as the edge passes; its paragraph
+fades in just after (t02 has the heading but not yet the paragraph; t05 has both).
+
+**How Akshéon uses it.** `components/home/BannerStage.tsx`: The Style and Beauty as two
+full-screen banners on one sticky stage (230svh tall: a pause, the wipe, a pause), scrubbed to
+the scroll. The edge is a clip-path polygon with a 55% slant; Beauty's picture settles
+1.12 → 1 during the wipe and its words rise after it. Desktop with motion only; phones,
+tablets and reduced motion show the two banners one after the other. Tabbing into the hidden
+banner jumps the scroll so it is in view.
+
+| feature | priority | original | clone | notes |
+| --- | --- | --- | --- | --- |
+| Full-screen scenes held while scrolling | must | yes | yes | CSS sticky stage |
+| Diagonal wipe from bottom-right | must | yes | yes | clip-path, scrubbed |
+| New words arrive after the edge | should | yes | yes | rise + fade |
+| Same on phones | could | yes | no | banners are taller than a phone screen; stacked instead |

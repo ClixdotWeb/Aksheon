@@ -13,7 +13,7 @@ import { ROMAN } from "@/components/house/navigation";
 import { WORLD_PHOTO } from "@/lib/media";
 import { categoriesOf, getProducts } from "@/lib/commerce";
 import { getCollections } from "@/lib/cms";
-import { DoorHero, doorActionClass } from "@/components/worlds/DoorHero";
+import { DoorHero } from "@/components/worlds/DoorHero";
 import { Media } from "@/components/ui/Media";
 import { ButtonLink, Container, SectionHeading } from "@/components/ui/Section";
 import { preload } from "react-dom";
@@ -24,6 +24,9 @@ import { heroAssets } from "@/lib/heroAssets";
 import { photo } from "@/lib/media";
 import Image from "next/image";
 import royalMirror from "@/public/assets/collections/collection-banner/royalmirror.jpg";
+
+// See the layout: the page is themed by its params, so it has no placeholder.
+export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/elements/[element]">): Promise<Metadata> {
   const { element } = await params;
@@ -78,7 +81,6 @@ export default async function ElementPage({ params }: PageProps<"/elements/[elem
           eyebrow={eyebrow}
           title={world.shortName}
           intro={intro}
-          action={products.length ? { href: "#shop", label: "Discover the pieces" } : undefined}
         />
       ) : (
         /* The same entrance as The Fit and The Earth: the world's photograph full screen, its
@@ -89,13 +91,6 @@ export default async function ElementPage({ params }: PageProps<"/elements/[elem
           eyebrow={eyebrow}
           title={world.shortName}
           line={intro}
-          action={
-            products.length ? (
-              <Link href="#shop" className={doorActionClass}>
-                Discover the pieces <span aria-hidden>→</span>
-              </Link>
-            ) : undefined
-          }
         />
       )}
 
@@ -138,7 +133,7 @@ export default async function ElementPage({ params }: PageProps<"/elements/[elem
               </p>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <Media label="Raised silver lines, close" src="future-silver-sculpt-detail" sizes="(min-width: 1024px) 25vw, 50vw" className="aspect-[3/4]" />
+              <Media label="Silver buckles, close" src="future-white-bomber-detail" sizes="(min-width: 1024px) 25vw, 50vw" className="aspect-[3/4]" />
               <Media label="The finished look" src="future-white-spines" position="top" sizes="(min-width: 1024px) 25vw, 50vw" className="mt-16 aspect-[3/4]" />
             </div>
           </Container>
@@ -194,7 +189,7 @@ export default async function ElementPage({ params }: PageProps<"/elements/[elem
                 <li key={c.slug}>
                   <Link href={`/elements/${element}/collections/${c.slug}`} className="group flex flex-col gap-4">
                     <div className="overflow-hidden">
-                      <Media label={`${c.name} campaign cover`} src="future-silver-sculpt" position="top" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[4/5] transition-transform duration-(--world-duration) ease-world group-hover:scale-[1.03]" />
+                      <Media label={`${c.name} campaign cover`} src="future-white-bomber" position="top" sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[4/5] transition-transform duration-(--world-duration) ease-world group-hover:scale-[1.03]" />
                     </div>
                     <span className="font-display text-3xl">{c.name}</span>
                     <span className="font-display text-lg italic text-world-muted">{c.tagline}</span>

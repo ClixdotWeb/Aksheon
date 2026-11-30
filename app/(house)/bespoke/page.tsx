@@ -1,10 +1,11 @@
 ﻿import Link from "next/link";
 import { BESPOKE_STAGES } from "@/lib/types";
-import { PageHero } from "@/components/ui/PageHero";
+import { CustomFitHero } from "@/components/house/CustomFitHero";
+import { MeasureGuide } from "@/components/house/MeasureGuide";
 import { Media } from "@/components/ui/Media";
 import { ButtonLink, Container, SectionHeading } from "@/components/ui/Section";
 import { CustomFitProcess } from "@/components/home/sections";
-import type { PhotoKey } from "@/lib/media";
+import jacket from "@/public/assets/collections/collection-banner/thefitbanner.jpg";
 
 export const metadata = { title: "Custom Fit" };
 
@@ -12,25 +13,20 @@ export const metadata = { title: "Custom Fit" };
 // TODO: the 8-step configurator (components/bespoke) and quote request.
 export default function BespokePage() {
   const starts = [
-    { title: "Begin from a piece", body: "Choose a design from any collection, then change its fabric, motif, cut and measure.", href: "/shop", cta: "Choose a piece", media: "A collection piece", photo: "blush-lehenga" as PhotoKey },
-    { title: "Begin from a blank canvas", body: "Bring an occasion and an idea. The design team draws it with you.", href: "/contact", cta: "Request an appointment", media: "Gold brocade", photo: "gold-medallion-fabric" as PhotoKey },
+    { title: "Begin from a piece", body: "Choose a design from any collection, then change its fabric, motif, cut and measure.", href: "/shop", cta: "Choose a piece", media: "A collection piece", photo: { src: jacket.src, alt: "A black tailored jacket over the back of a chair in a pale studio" } },
+    { title: "Begin from a blank canvas", body: "Bring an occasion and an idea. The design team draws it with you.", href: "/contact?about=custom-fit", cta: "Request an appointment", media: "A dress form", photo: "world-future" as const },
   ];
   const steps = ["Base piece", "Fabric & colour", "Motif & embroidery", "Cut, sleeve & neckline", "Measurements", "Notes & references", "Quote", "Confirmation"];
 
   return (
     <>
-      <PageHero
-        eyebrow="Custom Fit"
-        title="Created for you"
-        intro="Your fabric, your motif, your measure. Cut and finished by hand in the atelier."
-        media="The atelier"
-        photo="atelier-cutting"
-        actions={[{ href: "#begin", label: "Begin your piece" }]}
-      />
+      <CustomFitHero />
 
       <CustomFitProcess />
 
-      <section id="begin" className="scroll-mt-24 border-t border-world-border py-24 md:py-32">
+      <MeasureGuide />
+
+      <section id="begin" className="scroll-mt-24 py-24 md:py-32">
         <Container>
           <SectionHeading title="Two ways to begin" />
           <ul className="mt-14 grid gap-5 md:grid-cols-2">

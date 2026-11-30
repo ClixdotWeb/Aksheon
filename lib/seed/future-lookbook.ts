@@ -28,7 +28,6 @@ export const COPY = {
     "Akshéon's The Future began with a simple question: what will we want to wear when tomorrow arrives? Fluid silhouettes, soft structure and quiet tailoring meet fabrics chosen to last, not to trend.",
     "Built on a calm palette of ivory, stone and mist, punctuated by deep shadow tones, each piece is designed to move with you, from today into whatever comes next.",
   ],
-  script: "Future dream",
   runwayIntro:
     "The Future collection reimagines everyday dressing for the years ahead: clean lines, adaptable layers and considered details that feel as right tomorrow as they do today.",
   runwayOutro: "Soft neutrals meet deep charcoal and muted sage. Signature accents run through the season, a quiet nod to what comes next.",
@@ -44,14 +43,6 @@ export const SHOTS = {
     { img: "ftr2", pos: "50% 40%" },
     { img: "ftr3", pos: "50% 45%" },
   ],
-  cinema: { img: "ftr4", pos: "50% 38%" },
-  editorialLeft: [
-    { img: "ftr2", pos: "50% 18%", zoom: 1.25 },
-    { img: "ftr1", pos: "50% 70%" },
-  ],
-  editorialRight: { img: "ftr3", pos: "40% 70%", zoom: 1.15 },
-  printBackdrop: { img: "ftr4", pos: "50% 62%", zoom: 2.4 },
-  print: { img: "ftr1", pos: "50% 30%" },
   runway: [
     { img: "ftr1", pos: "50% 35%" },
     { img: "ftr2", pos: "50% 55%" },

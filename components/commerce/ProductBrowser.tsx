@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Product } from "@/lib/types";
 import { Container } from "@/components/ui/Section";
-import { Filters } from "./Filters";
+import { countChosen, Filters, passes, type Chosen } from "./Filters";
+import { FilterSheet } from "./FilterSheet";
 import { ProductCard } from "./ProductCard";
 import { SortMenu } from "./SortMenu";
 
@@ -24,26 +25,34 @@ const SORTS: { value: Sort; label: string }[] = [
 /**
  * The browsable part of a listing: category chips that filter the grid, a toolbar with
  * Show filter · looks count · Sort by · view toggle, and the product grid.
- * Grid: four across (or two large); the filter panel opens beside it on demand.
+ * Grid: four across (or two large); the filters open on demand, beside it on desktop and in a panel
+ * of their own on smaller screens (FilterSheet).
  */
 export function ProductBrowser({ products, chips }: { products: Product[]; chips: ChipGroup[] }) {
   const [chip, setChip] = useState<string>("All");
   const [sort, setSort] = useState<Sort>("curated");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [chosen, setChosen] = useState<Chosen>({});
+  const picked = countChosen(chosen);
+  const clear = () => setChosen({});
   const [view, setView] = useState<"grid" | "large">("grid");
+
+  // Leaving by the back button closes the filters: this page is kept for a return, and on a phone
+  // they would be lying over it.
+  useEffect(() => () => setFiltersOpen(false), []);
 
   const shown = useMemo(() => {
     const group = chips.find((c) => c.label === chip);
-    const list = group ? products.filter((p) => group.categories.includes(p.category)) : [...products];
+    const list = products.filter((p) => (!group || group.categories.includes(p.category)) && passes(p, chosen));
     if (sort === "newest") list.reverse();
-    if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
-    if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
+    if (sort === "price-asc") list.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || 0);
+    if (sort === "price-desc") list.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
     return list;
-  }, [products, chips, chip, sort]);
+  }, [products, chips, chip, sort, chosen]);
 
   // "View more": 12 looks at first (full rows of 2, 3 or 4), 12 more per click, added in
-  // place. Any change of chip, sort or view starts again from the first 12.
-  const key = `${chip}|${sort}|${view}|${filtersOpen}`;
+  // place. Any change of chip, sort, filter or view starts again from the first 12.
+  const key = `${chip}|${sort}|${view}|${JSON.stringify(chosen)}`;
   const [paging, setPaging] = useState({ key, limit: PAGE, from: PAGE });
   // Reset as soon as the key changes (React's "adjust state while rendering" pattern), so
   // returning to an earlier chip also starts from 12.
@@ -76,7 +85,7 @@ export function ProductBrowser({ products, chips }: { products: Product[]; chips
                   className={`inline-flex min-h-11 items-center rounded-full border px-6 text-sm transition-colors duration-300 ${
                     on
                       ? "border-world-text bg-world-text text-world-bg"
-                      : "border-world-border text-world-text hover:border-world-text"
+                      : "border-world-text/55 text-world-text hover:border-world-text"
                   }`}
                 >
                   {label}
@@ -98,6 +107,7 @@ export function ProductBrowser({ products, chips }: { products: Product[]; chips
           >
             <FilterIcon />
             {filtersOpen ? "Hide filter" : "Show filter"}
+            {picked > 0 && ` (${picked})`}
           </button>
 
           <div className="flex items-center gap-5 md:gap-7">
@@ -136,9 +146,23 @@ export function ProductBrowser({ products, chips }: { products: Product[]; chips
       <Container className="flex gap-10 pb-24 pt-12">
         {filtersOpen && (
           <aside aria-label="Filters" className="hidden w-60 shrink-0 lg:block">
-            <Filters products={products} />
+            <Filters products={products} chosen={chosen} onChange={setChosen} />
+            {picked > 0 && (
+              <button type="button" onClick={clear} className="mt-4 min-h-11 text-sm underline underline-offset-4">
+                Clear all
+              </button>
+            )}
           </aside>
         )}
+        <FilterSheet
+          open={filtersOpen}
+          result={shown.length ? `Show ${shown.length} ${shown.length === 1 ? "look" : "looks"}` : "No looks match"}
+          chosen={picked}
+          onClear={clear}
+          onClose={() => setFiltersOpen(false)}
+        >
+          <Filters products={products} chosen={chosen} onChange={setChosen} />
+        </FilterSheet>
         {shown.length ? (
           <div className="flex flex-1 flex-col">
             <ul className={`grid gap-x-3 gap-y-12 ${cols}`}>
@@ -175,6 +199,13 @@ export function ProductBrowser({ products, chips }: { products: Product[]; chips
                 </button>
               )}
             </div>
+          </div>
+        ) : picked > 0 ? (
+          <div className="flex-1 py-16 text-center">
+            <p className="font-display text-2xl text-world-muted">No piece matches these filters.</p>
+            <button type="button" onClick={clear} className="mt-4 min-h-11 text-sm underline underline-offset-4">
+              Clear all
+            </button>
           </div>
         ) : (
           <p className="flex-1 py-16 text-center font-display text-2xl text-world-muted">The first pieces of this edit are in the atelier.</p>

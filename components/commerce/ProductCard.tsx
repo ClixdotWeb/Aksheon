@@ -3,7 +3,7 @@ import type { Product } from "@/lib/types";
 import { formatINR } from "@/lib/format";
 import { worlds } from "@/themes";
 import { Media } from "@/components/ui/Media";
-import { HeartIcon } from "@/components/ui/Icons";
+import { CardHeart } from "./CardHeart";
 
 /**
  * The product card, shared by every world (colours and hover timing come from the theme).
@@ -24,29 +24,22 @@ export function ProductCard({ product }: { product: Product }) {
             className="absolute inset-0 transition-transform duration-(--world-duration) ease-world group-hover:scale-[1.03]"
           />
           {/* Back view crossfades in on hover. */}
-          <Media
-            label={`${product.name} — back`}
-            src={product.images.back}
-            position="top"
-            sizes="(min-width: 1024px) 25vw, 50vw"
-            className="absolute inset-0 opacity-0 transition-opacity duration-(--world-duration) ease-world group-hover:opacity-100"
-          />
+          {product.images.back && (
+            <Media
+              label={`${product.name} — back`}
+              src={product.images.back}
+              position="top"
+              sizes="(min-width: 1024px) 25vw, 50vw"
+              className="absolute inset-0 opacity-0 transition-opacity duration-(--world-duration) ease-world group-hover:opacity-100"
+            />
+          )}
         </Link>
         {product.madeToOrder && (
-          <span className="label-caps pointer-events-none absolute left-4 top-4 rounded-full bg-world-bg/90 px-3 py-1.5 text-[0.5625rem] text-world-text">
+          <span className="label-caps pointer-events-none absolute left-4 top-4 rounded-full bg-world-bg/90 px-3 py-1.5 text-[0.5625rem] text-world-text max-sm:bottom-3 max-sm:left-3 max-sm:top-auto max-sm:[letter-spacing:0.2em]">
             Made to order
           </span>
         )}
-        {/* TODO: wishlist service */}
-        <button
-          type="button"
-          aria-label={`Add ${product.name} to wishlist`}
-          className="absolute right-3 top-3 flex size-11 items-center justify-center"
-        >
-          <span className="flex size-10 items-center justify-center rounded-full bg-house-black/65 text-[1.05rem] text-house-ivory transition-colors duration-300 group-hover:bg-house-black/80">
-            <HeartIcon />
-          </span>
-        </button>
+        <CardHeart slug={product.slug} name={product.name} />
       </div>
       <div className="mt-6 flex flex-col items-center gap-1.5 px-2 text-center">
         {world && <span className="text-[0.82rem] uppercase tracking-[0.06em] text-world-muted">{world}</span>}

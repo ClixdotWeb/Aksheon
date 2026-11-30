@@ -28,12 +28,11 @@ const shots: Record<string, [PhotoKey, PhotoKey]> = {
   prd_sm_boater: ["seaside-saree", "saree-between-trees"],
   prd_sm_juttis: ["red-gold-embroidery", "red-gold-detail"],
   prd_sm_shirt: ["cream-sherwani-door", "white-sherwani-window"],
-  prd_sm_vest: ["green-jacket", "white-sherwani-turban"],
+  prd_sm_vest: ["gold-medallion-fabric", "white-sherwani-turban"],
   prd_sm_trousers: ["groom-garden", "couple-road"],
   prd_sm_trousers_check: ["couple-turban", "groom-garden"],
   prd_sm_cuff: ["white-sherwani-window", "cream-sherwani-door"],
 };
-const details: PhotoKey[] = ["gold-embroidery-dark", "gold-medallion-fabric", "atelier-cutting"];
 
 const seeds: Seed[] = [
   {
@@ -213,9 +212,9 @@ export const swarnamayuraProducts: Product[] = seeds.map((s) => ({
   images: {
     front: photo(shots[s.id][0]),
     back: photo(shots[s.id][1]),
-    details: details.map(photo),
   },
-  customizable: s.customizable ?? true,
+  // Body measures make no sense of a belt, a hat, a cuff or a pair of juttis.
+  customizable: s.customizable ?? !["Accessories", "Footwear"].includes(s.category),
 }));
 
 export const swarnamayuraLooks: Look[] = [
