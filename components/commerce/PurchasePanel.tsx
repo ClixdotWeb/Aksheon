@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/types";
-import { addToBag, CUSTOM_SIZE, useBag } from "@/lib/bag";
-import { measuresFor, writeMeasures } from "@/lib/measures";
-import { MeasurePanel } from "./MeasurePanel";
+import { addToBag, CUSTOM_SIZE, saveMeasures, useBag } from "@/lib/bag";
+import { measuresFor, measuresNeeded, toCm, writeMeasures, type Fit, type MeasureId, type Unit } from "@/lib/measures";
+import { SIZE_DEFAULTS } from "@/lib/made-to-measure";
+import { MadeToMeasureModal, type MeasureChoice } from "./MadeToMeasureModal";
 import { QtyStepper } from "./BagParts";
 import { useSize } from "./SizeChoice";
 
 /**
  * Size, quantity, then the two ways on: Buy now goes straight to the one-page checkout with just
- * this piece; Add to bag keeps looking. Custom size opens the measures (MeasurePanel), and is only
+ * this piece; Add to bag keeps looking. Custom size opens the measures (MadeToMeasureModal), and is only
  * chosen once they are given.
  */
 export function PurchasePanel({ product }: { product: Product }) {
@@ -23,7 +24,8 @@ export function PurchasePanel({ product }: { product: Product }) {
   const [measuring, setMeasuring] = useState(false);
   const sizes = useRef<HTMLFieldSetElement>(null);
   const afterPanel = useRef<(() => void) | null>(null);
-  const measures = measuresFor(product, useBag().measures);
+  const saved = useBag().measures;
+  const measures = measuresFor(product, saved);
 
   // Leaving by the back button closes the panel: this page is kept for a return.
   useEffect(() => () => setMeasuring(false), []);
@@ -37,6 +39,21 @@ export function PurchasePanel({ product }: { product: Product }) {
 
   const buy = (s: string) => router.push(`/checkout?${new URLSearchParams({ buy: product.slug, size: s, qty: String(qty) })}`);
   const add = (s: string) => addToBag({ slug: product.slug, size: s, qty, measures: s === CUSTOM_SIZE ? (measures ?? undefined) : undefined });
+
+  const keepMeasures = (cm: Partial<Record<MeasureId, number>>, unit: Unit, fit: Fit) => {
+    saveMeasures({ by: "self", unit, fit, cm: { ...saved?.cm, ...cm }, fitting: saved?.fitting });
+    setSize(CUSTOM_SIZE);
+  };
+  const onMeasured = (choice: MeasureChoice) => {
+    if ("custom" in choice) {
+      const { unit, fit, ...given } = choice.custom;
+      return keepMeasures(Object.fromEntries(Object.entries(given).flatMap(([id, n]) => (n === undefined ? [] : [[id, toCm(n, unit)]]))), unit, fit);
+    }
+    // A piece not cut in this size (a free size, or sold out) is made to that size's measures.
+    if (product.variants.some((v) => v.size === choice.size && v.available)) setSize(choice.size);
+    else keepMeasures(Object.fromEntries(measuresNeeded(product).map((id) => [id, SIZE_DEFAULTS[choice.size][id]])), "cm", "Regular");
+    setMeasuring(false);
+  };
 
   const sizeButton = (value: string, available = true) => (
     <button
@@ -81,12 +98,17 @@ export function PurchasePanel({ product }: { product: Product }) {
         )}
       </fieldset>
       {product.customizable && (
-        <MeasurePanel
+        <MadeToMeasureModal
           product={product}
           qty={qty}
           open={measuring}
           onClose={() => setMeasuring(false)}
-          onSaved={() => setSize(CUSTOM_SIZE)}
+          size={size}
+          onContinue={onMeasured}
+          onFitting={(fitting) => {
+            saveMeasures({ by: "atelier", unit: saved?.unit ?? "cm", fit: saved?.fit ?? "Regular", cm: saved?.cm ?? {}, fitting });
+            setSize(CUSTOM_SIZE);
+          }}
           onBuy={() => {
             setMeasuring(false);
             buy(CUSTOM_SIZE);

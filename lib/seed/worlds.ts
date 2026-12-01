@@ -97,6 +97,32 @@ const luxeLinenSet: Product = {
   customizable: true,
 };
 
+// The Red Banarasi Silk Saree: photographed in every size (scripts/split-saree.mjs).
+const BANARASI = "/assets/collections/couture/red-banarasi-saree";
+const BANARASI_SIZES = ["XS", "S", "M", "L", "XL"];
+const redBanarasiSaree: Product = {
+  id: "prd_red_banarasi_silk_saree",
+  slug: "red-banarasi-silk-saree",
+  name: "Red Banarasi Silk Saree", // TODO: final name
+  element: "couture",
+  category: "Sarees",
+  gender: "women",
+  price: null, // TODO: price in whole rupees
+  description: "TODO: description of the Red Banarasi Silk Saree.",
+  variants: BANARASI_SIZES.map((size) => ({ id: `v_${size}`, size, available: true })),
+  fabric: "Banarasi silk",
+  madeToOrder: false,
+  availability: "Availability to be confirmed", // TODO: ready to ship, or made to order and in how long
+  images: {
+    front: { src: `${BANARASI}/m-2.jpg`, alt: "Red Banarasi Silk Saree in size M, front view" },
+    back: { src: `${BANARASI}/m-3.jpg`, alt: "Red Banarasi Silk Saree in size M, back view" },
+  },
+  imagesBySize: Object.fromEntries(BANARASI_SIZES.map((size) => [size, [1, 2, 3].map((n) => `${BANARASI}/${size.toLowerCase()}-${n}.jpg`)])),
+  defaultSize: "M",
+  completeTheLookIds: [],
+  customizable: true,
+};
+
 const worldPieces: Product[] = (Object.keys(pieces) as ElementId[]).flatMap((element) =>
   (pieces[element] ?? []).map((p) => ({
     id: `prd_${p.slug.replace(/-/g, "_")}`,
@@ -119,4 +145,4 @@ const worldPieces: Product[] = (Object.keys(pieces) as ElementId[]).flatMap((ele
   })),
 );
 
-export const worldProducts: Product[] = [...worldPieces, luxeLinenSet];
+export const worldProducts: Product[] = [redBanarasiSaree, ...worldPieces, luxeLinenSet];

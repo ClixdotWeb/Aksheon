@@ -16,6 +16,11 @@
   --house-parchment: #efe7da;
   --house-umber-deep: #2a211a;
   --house-gold-deep: #7a5c2e;
+  /* Made to measure: the model's panel, the form's sheet, the gold of the guides, the size circles. */
+  --measure-panel: #efe7dc;
+  --measure-sheet: #f8f4ec;
+  --measure-gold: #b8935a;
+  --measure-ink: #1a1a1a;
   /* The Couture's royal scroll: deep-gold title gradient and the parchment ink. */
   --couture-gold-deep: #8a6a2f;
   --couture-gold: #c9a24d;
@@ -91,6 +96,10 @@
   --color-house-parchment: var(--house-parchment);
   --color-house-umber-deep: var(--house-umber-deep);
   --color-house-gold-deep: var(--house-gold-deep);
+  --color-measure-panel: var(--measure-panel);
+  --color-measure-sheet: var(--measure-sheet);
+  --color-measure-gold: var(--measure-gold);
+  --color-measure-ink: var(--measure-ink);
   --color-couture-gold-deep: var(--couture-gold-deep);
   --color-couture-gold: var(--couture-gold);
   --color-couture-ink: var(--couture-ink);

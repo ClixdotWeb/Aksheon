@@ -10,7 +10,7 @@ import { WishButton } from "@/components/commerce/BagParts";
 import { Gallery } from "@/components/commerce/Gallery";
 import { ProductCard } from "@/components/commerce/ProductCard";
 import { PurchasePanel } from "@/components/commerce/PurchasePanel";
-import { SizeGallery, SizeProvider } from "@/components/commerce/SizeChoice";
+import { SizeGallery, SizePhotoGallery, SizeProvider } from "@/components/commerce/SizeChoice";
 import { ShareButton } from "@/components/commerce/ShareButton";
 import type { Media } from "@/lib/types";
 
@@ -93,7 +93,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
     <SizeProvider key={product.slug} product={product}>
       <div data-text-static className="mx-auto grid w-full max-w-[1500px] gap-10 px-5 pb-20 pt-6 md:px-10 md:pb-28 md:pt-9 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] lg:gap-[5vw]">
         <div className="lg:sticky lg:top-[7.5rem] lg:self-start">
-          {product.images.sizes ? <SizeGallery product={product} /> : <Gallery name={product.name} views={views} />}
+          {product.imagesBySize ? <SizePhotoGallery product={product} /> : product.images.sizes ? <SizeGallery product={product} /> : <Gallery name={product.name} views={views} />}
         </div>
 
         <div>

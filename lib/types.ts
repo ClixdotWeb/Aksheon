@@ -52,6 +52,10 @@ export type Product = {
   tags?: string[];
   /** sizes: a photograph per size (size → path); choosing a size then shows its photograph. */
   images: { front?: Media; back?: Media; details?: Media[]; sizes?: Record<string, string> };
+  /** Photographs of the piece worn in each size: side, front, back. Its page then follows the size. */
+  imagesBySize?: Record<string, string[]>;
+  /** The size such a piece opens on. */
+  defaultSize?: string;
   sketch?: Media;
   completeTheLookIds: string[];
   customizable: boolean;

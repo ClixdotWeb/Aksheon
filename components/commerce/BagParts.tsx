@@ -29,11 +29,12 @@ export function QtyStepper({ qty, onChange, label, min = 1 }: { qty: number; onC
 export function BagItem({ line, onQty, onRemove, onNavigate }: { line: BagLine; onQty?: (qty: number) => void; onRemove?: () => void; onNavigate?: () => void }) {
   const product = findProduct(line.slug);
   if (!product) return null;
+  const photo = product.images.sizes?.[line.size] ?? product.imagesBySize?.[line.size]?.[1];
   return (
     <li className="flex gap-5 border-b border-current/15 py-6">
       <Link href={`/product/${product.slug}`} onClick={onNavigate} className="block w-24 shrink-0" tabIndex={-1} aria-hidden>
-        {product.images.sizes?.[line.size] ? (
-          <Media label="" src={{ src: product.images.sizes[line.size], alt: "" }} sizes="96px" className="aspect-[3/4]" imgClassName="object-top" />
+        {photo ? (
+          <Media label="" src={{ src: photo, alt: "" }} sizes="96px" className="aspect-[3/4]" imgClassName="object-top" />
         ) : (
           <Media label="" src={product.images.front} position="top" sizes="96px" className="aspect-[3/4]" />
         )}
