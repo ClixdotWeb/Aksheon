@@ -6,9 +6,14 @@ import { animate, easeInOut, useReducedMotion, type AnimationPlaybackControls } 
 import { POSE_SIZE, poseSrc, POSES, SIZE_KEYS, TURN, type Pose, type SizeKey } from "@/lib/made-to-measure";
 
 export type Turnaround = {
-  /** Turn all the way round and land on this size. `again`: even if it is the one shown. */
+  /** Slide across to this size, facing front. `again`: even if it is the one shown. */
   turnTo: (size: SizeKey, again?: boolean) => void;
 };
+
+// Changing size: the shown front glides out to one side as the new one glides in from the other.
+const SLIDE = { ms: 950, distance: 0.42, scale: 0.05, ease: [0.76, 0, 0.24, 1] as const };
+const TAP_STEP = 0.9; // seconds for one tap to bring her round to the next view
+type Job ={ kind: "size"; size: SizeKey; again: boolean } | { kind: "spin" };
 
 // A turn, by angle: 0 front, 1 side, 2 back, 3 the other side, 4 front again.
 type View = Pose | "return";
@@ -37,10 +42,10 @@ function preload(): Promise<unknown> {
 }
 
 /**
- * The model, turning. Choosing a size turns her front, side, back, and she comes round again in the
- * new size: it changes while she faces away. All frames are stacked in one place, each opaque, and
- * the next one fades in over the last, so nothing shifts or shows through. A choice made part way
- * through waits for the turn to end (the latest only). Drag sideways to turn her by hand.
+ * The model. Choosing a size shows only her front: the one shown glides out to one side as the new
+ * size glides in from the other (larger sizes arrive from the right). Each tap turns her on by one
+ * view, front, side, back, other side, front, so the side and back are there when asked for. Drag sideways to
+ * turn her by hand. A choice made part way through waits for the motion to end (the latest only).
  *
  * Frames are painted straight to the elements: React never re-renders during a turn. Transform and
  * opacity only. Reduced motion: a 200ms crossfade to the new front.
@@ -66,7 +71,7 @@ export function ModelTurnaround({
   const lit = useRef<string[]>([keyOf({ size: initial, view: "front" })]);
   const shown = useRef(initial);
   const angle = useRef(0);
-  const next = useRef<{ size: SizeKey; again: boolean } | null>(null);
+  const next = useRef<Job | null>(null);
   const busy = useRef(false);
   const alive = useRef(false);
   const ready = useRef<Promise<unknown> | null>(null);
@@ -112,12 +117,37 @@ export function ModelTurnaround({
   );
 
   const play = useCallback(
-    (from: number, to: number, seconds: number, onUpdate: (v: number) => void) =>
+    (from: number, to: number, seconds: number, onUpdate: (v: number) => void, ease: "linear" | readonly number[] = "linear") =>
       new Promise<void>((done) => {
-        playing.current = animate(from, to, { duration: seconds, ease: "linear", onUpdate, onComplete: done });
+        playing.current = animate(from, to, { duration: seconds, ease: ease as never, onUpdate, onComplete: done });
       }),
     [],
   );
+
+  /** Front to front: `out` leaves towards -dir, `into` arrives from +dir, at progress p. */
+  const paintSlide = useCallback((out: Frame, into: Frame, p: number, dir: 1 | -1) => {
+    if (!stage.current) return;
+    const [a, b] = [keyOf(out), keyOf(into)];
+    for (const k of lit.current) if (k !== a && k !== b) frames.current.get(k)!.style.opacity = "0";
+    const leaving = frames.current.get(a)!;
+    const coming = frames.current.get(b)!;
+    const d = SLIDE.distance * 100;
+    leaving.style.zIndex = "1";
+    leaving.style.opacity = String(1 - clamp(p * 1.5));
+    leaving.style.transform = `translate3d(${-dir * d * p}%,0,0) scale(${1 - SLIDE.scale * p})`;
+    coming.style.zIndex = "2";
+    coming.style.opacity = String(clamp((p - 0.2) * 1.6));
+    coming.style.transform = `translate3d(${dir * d * (1 - p)}%,0,0) scale(${1 - SLIDE.scale * (1 - p)})`;
+    lit.current = [a, b];
+    stage.current.style.transform = "";
+  }, []);
+
+  const settle = useCallback((keys: string[]) => {
+    for (const k of keys) {
+      const el = frames.current.get(k);
+      if (el) el.style.transform = "";
+    }
+  }, []);
 
   const run = useCallback(async () => {
     if (busy.current) return;
@@ -125,47 +155,81 @@ export function ModelTurnaround({
     playing.current?.stop(); // a drag settling
     await ready.current;
     while (next.current && alive.current) {
-      const { size, again } = next.current;
+      const job = next.current;
       next.current = null;
       const from = shown.current;
-      if (size === from && !again) continue;
+
+      // Tapped: she turns on to the next view, one per tap, slowly.
+      if (job.kind === "spin") {
+        const start = angle.current;
+        const end = Math.floor(start) + 1;
+        if (reduced) {
+          const under: Frame = { size: from, view: VIEWS[Math.round(wrap(start)) % FULL] };
+          await play(0, 1, 0.2, (t) => paint(under, { size: from, view: VIEWS[end % FULL] }, t, 0));
+        } else {
+          await play(start, end, (end - start) * TAP_STEP, (a) => paintAngle(a, from, from), SLIDE.ease);
+        }
+        angle.current = wrap(end);
+        if (alive.current) paintAngle(angle.current, from, from);
+        continue;
+      }
+
+      const { size, again } = job;
+      if (size === from && !again && angle.current === 0) continue;
       if (reduced) {
         const under: Frame = { size: from, view: VIEWS[Math.round(wrap(angle.current)) % FULL] };
         onSizeShown(size);
         await play(0, 1, 0.2, (t) => paint(under, { size, view: "front" }, t, 0));
       } else {
-        // Left past the back by hand: back to it first, so the size still changes out of sight.
-        let start = angle.current;
-        if (start > 2) {
-          await play(start, 2, ((start - 2) * STEP) / 1000, (a) => paintAngle(a, from, from));
-          start = 2;
+        // Turned by hand: she slides out of whatever view she was left in.
+        const out: Frame = { size: from, view: VIEWS[Math.round(wrap(angle.current)) % FULL] };
+        const into: Frame = { size, view: "front" };
+        const i = SIZE_KEYS.indexOf(from);
+        const j = SIZE_KEYS.indexOf(size);
+        const dir: 1 | -1 = j >= i ? 1 : -1;
+        if (keyOf(out) === keyOf(into)) {
+          onSizeShown(size);
+        } else {
+          let told = false;
+          await play(
+            0,
+            1,
+            SLIDE.ms / 1000,
+            (p) => {
+              paintSlide(out, into, p, dir);
+              if (p >= 0.5 && !told) {
+                told = true;
+                onSizeShown(size);
+              }
+            },
+            SLIDE.ease,
+          );
+          settle([keyOf(out), keyOf(into)]);
         }
-        let told = false;
-        await play(start, FULL, ((FULL - start) * STEP) / 1000, (a) => {
-          paintAngle(a, from, size);
-          if (a >= 2.5 && !told) {
-            told = true;
-            onSizeShown(size);
-          }
-        });
       }
       shown.current = size;
       angle.current = 0;
       if (alive.current) paintAngle(0, size, size);
     }
     busy.current = false;
-  }, [onSizeShown, paint, paintAngle, play, reduced]);
+  }, [onSizeShown, paint, paintAngle, paintSlide, play, reduced, settle]);
 
   useImperativeHandle(
     ref,
     () => ({
       turnTo: (size, again = false) => {
-        next.current = { size, again };
+        next.current = { kind: "size", size, again };
         void run();
       },
     }),
     [run],
   );
+
+  const spin = () => {
+    if (busy.current) return;
+    next.current = { kind: "spin" };
+    void run();
+  };
 
   // ── By hand ──
   const turnByHand = (a: number) => {
@@ -201,6 +265,7 @@ export function ModelTurnaround({
     drag.current = null;
     setHeld(false);
     if (busy.current) return;
+    if (!d.moved) return spin(); // a tap: she turns on to the next view
     const from = angle.current;
     const to = Math.round(from);
     if (from !== to) void play(from, to, (reduced ? 0 : TURN.fade) / 1000, turnByHand);
@@ -208,16 +273,22 @@ export function ModelTurnaround({
 
   return (
     <div
-      role="img"
-      aria-label={label}
+      role="button"
+      tabIndex={0}
+      aria-label={`${label}. Select to turn her to the next view.`}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        spin();
+      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
-      className={`absolute inset-0 touch-pan-y select-none ${held ? "cursor-grabbing" : "cursor-grab"} ${className}`}
+      className={`absolute inset-0 touch-pan-y select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-house-gold-deep ${held ? "cursor-grabbing" : "cursor-pointer"} ${className}`}
     >
-      {/* The edges melt into the panel: no edge to the photograph, even as it narrows */}
-      <div ref={stage} data-stage className="absolute inset-0 will-change-transform [mask-composite:intersect] [mask-image:linear-gradient(90deg,transparent,black_14%,black_86%,transparent),linear-gradient(transparent,black_5%,black_98.5%,transparent)]">
+      {/* The edges melt into the panel: no edge to the photograph, even as it narrows or slides */}
+      <div ref={stage} data-stage className="absolute inset-0 overflow-hidden will-change-transform [mask-image:linear-gradient(transparent,black_5%,black_98.5%,transparent)]">
         {SIZE_KEYS.flatMap((size) =>
           VIEWS.map((view) => {
             const key = keyOf({ size, view });
@@ -229,7 +300,7 @@ export function ModelTurnaround({
                   if (el) frames.current.set(key, el);
                   else frames.current.delete(key);
                 }}
-                className="absolute inset-0"
+                className="absolute inset-0 will-change-transform [mask-image:linear-gradient(90deg,transparent,black_14%,black_86%,transparent)]"
                 style={{ opacity: size === first && view === "front" ? 1 : 0 }}
               >
                 <Image

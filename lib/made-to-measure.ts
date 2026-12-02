@@ -1,11 +1,11 @@
 import { MEASURE_IDS, RANGE, type MeasureId } from "@/lib/measures";
 
 /**
- * Made to measure: the four sizes, what each one measures, and where its guides sit on the model.
+ * Made to measure: the five sizes, what each one measures, and where its guides sit on the model.
  * Everything here is meant to be tuned by hand. Photographs: scripts/split-poses.mjs.
  */
-export type SizeKey = "XS" | "S" | "M" | "L";
-export const SIZE_KEYS: SizeKey[] = ["XS", "S", "M", "L"];
+export type SizeKey = "XS" | "S" | "M" | "L" | "XL";
+export const SIZE_KEYS: SizeKey[] = ["XS", "S", "M", "L", "XL"];
 
 /** In cm. */
 export const SIZE_DEFAULTS: Record<SizeKey, Record<MeasureId, number>> = {
@@ -13,6 +13,7 @@ export const SIZE_DEFAULTS: Record<SizeKey, Record<MeasureId, number>> = {
   S: { bust: 84, waist: 66, hips: 92, height: 165 },
   M: { bust: 90, waist: 72, hips: 98, height: 165 },
   L: { bust: 96, waist: 78, hips: 104, height: 165 },
+  XL: { bust: 102, waist: 84, hips: 110, height: 165 },
 };
 
 /** y: how far down the photograph a line runs. x: where on the cloth it starts. Both in %. */
@@ -23,6 +24,8 @@ export const SIZE_GUIDES: Record<SizeKey, Record<GuideId, Guide>> = {
   S: { bust: { y: 30.4, x: 34.3 }, waist: { y: 37.0, x: 38.0 }, hips: { y: 47.6, x: 31.7 } },
   M: { bust: { y: 30.1, x: 33.7 }, waist: { y: 37.0, x: 37.0 }, hips: { y: 48.2, x: 30.3 } },
   L: { bust: { y: 29.9, x: 33.3 }, waist: { y: 37.0, x: 36.3 }, hips: { y: 47.6, x: 29.2 } },
+  // XL: no photograph; L widened 8% through the body (scratchpad xl-poses), so its guides move out with her.
+  XL: { bust: { y: 29.9, x: 32.0 }, waist: { y: 37.0, x: 35.2 }, hips: { y: 47.6, x: 27.5 } },
 };
 /** The height line, crown to sole: the same for every size. */
 export const HEIGHT_GUIDE: Record<SizeKey, { top: number; bottom: number }> = {
@@ -30,6 +33,7 @@ export const HEIGHT_GUIDE: Record<SizeKey, { top: number; bottom: number }> = {
   S: { top: 6.9, bottom: 97.7 },
   M: { top: 6.9, bottom: 97.7 },
   L: { top: 6.9, bottom: 97.7 },
+  XL: { top: 6.9, bottom: 97.7 },
 };
 
 export type Pose = "front" | "side" | "back";

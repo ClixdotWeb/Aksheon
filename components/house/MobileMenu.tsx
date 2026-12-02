@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Logo } from "./Logo";
 import { houseVars } from "@/themes";
-import { NAV_MAIN, NAV_SECONDARY } from "./navigation";
+import { isActive, NAV_MAIN, NAV_SECONDARY } from "./navigation";
 import { BagIcon, CloseIcon, HeartIcon, UserIcon } from "@/components/ui/Icons";
 
 /** The menu on phones and tablets: the same house ivory in every world. */
 export function MobileMenu({ open, onClose, onBag }: { open: boolean; onClose: () => void; onBag: () => void }) {
+  const path = usePathname();
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -45,8 +47,11 @@ export function MobileMenu({ open, onClose, onBag }: { open: boolean; onClose: (
         <ul>
           {NAV_MAIN.map((item, i) => (
             <li key={item.href} className="border-b border-world-border">
-              <Link href={item.href} onClick={onClose} className="flex items-baseline justify-between py-5">
-                <span className="font-display text-[2.5rem] font-light leading-none">{item.label}</span>
+              <Link href={item.href} onClick={onClose} aria-current={isActive(item, path) ? "page" : undefined} className="group flex items-baseline justify-between py-5">
+                <span className="flex items-center gap-4 font-display text-[2.5rem] font-light leading-none">
+                  {item.label}
+                  <span aria-hidden className="size-[7px] rotate-45 bg-world-accent opacity-0 transition-opacity group-aria-[current=page]:opacity-100" />
+                </span>
                 <span className="label-caps text-world-accent">{String(i + 1).padStart(2, "0")}</span>
               </Link>
             </li>

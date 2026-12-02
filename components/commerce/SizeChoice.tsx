@@ -3,21 +3,31 @@
 import { useSearchParams } from "next/navigation";
 import { createContext, Suspense, useContext, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { SizeLineup } from "@/components/SizeLineup";
+import { SizeLineup, type LineupScene } from "@/components/SizeLineup";
+import { stageOpening, stagePhotos, stageSizes, STAGE_VIEWS } from "@/lib/model-stage";
 import type { Product } from "@/lib/types";
-import { firstSize, photoAlt, PHOTO_VIEWS, SizeCarousel, SizePhoto, photographedSizes } from "./SizePhotos";
 
 /**
  * The size chosen on a product page, shared by the size buttons and the photograph. A piece with a
  * photograph per size (images.sizes) opens on M, or its first size; any other opens as it always
  * has, with a size chosen only when there is just one.
+ *
+ * It also holds the measures panel (MadeToMeasureModal) open or shut, so the size buttons anywhere
+ * on the page can ask for a custom size.
  */
-type Choice = { size: string | null; setSize: (size: string) => void };
+type Choice = {
+  size: string | null;
+  setSize: (size: string) => void;
+  measuring: boolean;
+  setMeasuring: (open: boolean) => void;
+  /** Custom size was asked for: open the measures. */
+  askCustom: () => void;
+};
 const SizeContext = createContext<Choice | null>(null);
 
 function openingSize(product: Product): string | null {
   const { variants, images } = product;
-  if (product.imagesBySize) return firstSize(product);
+  if (product.modelStage) return stageOpening(product);
   if (images.sizes) {
     const shown = variants.filter((v) => v.available && v.size && images.sizes![v.size]).map((v) => v.size!);
     return shown.includes("M") ? "M" : (shown[0] ?? null);
@@ -27,8 +37,10 @@ function openingSize(product: Product): string | null {
 
 export function SizeProvider({ product, children }: { product: Product; children: React.ReactNode }) {
   const [size, setSize] = useState(() => openingSize(product));
+  const [measuring, setMeasuring] = useState(false);
+  const askCustom = () => setMeasuring(true);
   return (
-    <SizeContext value={{ size, setSize }}>
+    <SizeContext value={{ size, setSize, measuring, setMeasuring, askCustom }}>
       {/* Only the address is read late: the page itself is still built ahead of time */}
       <Suspense fallback={null}>
         <SizeFromAddress product={product} setSize={setSize} />
@@ -59,14 +71,48 @@ export function useSize(): Choice {
 /**
  * The models, size by size (SizeLineup), kept in step with the size buttons and the bag, and the
  * caption beneath.
+ *
+ * A piece on a model stage (Product.modelStage) shows one size at a time instead: its poses stand in
+ * the line (side, front, back) on the page, as cutouts the way the Luxe Linen Set's are, the front in the centre. Another size
+ * changes every pose and brings the front back to the centre.
  */
 export function SizeGallery({ product }: { product: Product }) {
   const { size, setSize } = useSize();
-  const images = product.images.sizes ?? {};
+  const staged = product.modelStage;
+  const images = staged ? Object.fromEntries(stageSizes(product).map((s) => [s, stagePhotos(product, s)[0]?.src ?? ""])) : (product.images.sizes ?? {});
   const sizes = product.variants.flatMap((v) => (v.size && v.available && images[v.size] ? [v.size] : []));
   // A size without a model of its own (a custom size) keeps the one in the centre.
   const [shown, setShown] = useState(() => openingSize(product) ?? sizes[0]);
-  if (size && size !== shown && sizes.includes(size)) setShown(size);
+  // Every size opens on her front.
+  const [pose, setPose] = useState<string>("front");
+  if (size && size !== shown && sizes.includes(size)) {
+    setShown(size);
+    setPose("front");
+  }
+
+  if (staged) {
+    const layers = Object.fromEntries(
+      POSE_ORDER.map((p) => [p, sizes.map((s) => stagePhotos(product, s)[STAGE_VIEWS.indexOf(p)]?.src ?? stagePhotos(product, s)[0]?.src ?? "")]),
+    );
+    const scene: LineupScene = {
+      layers,
+      layer: Math.max(0, sizes.indexOf(shown)),
+      aspect: staged.modelAspect ?? "1 / 2",
+      spacing: 36, // the pallu flares wide: a little more room between her poses
+      name: (p) => `${p[0].toUpperCase()}${p.slice(1)} view`,
+      alt: (p) => stagePhotos(product, shown)[STAGE_VIEWS.indexOf(p as (typeof STAGE_VIEWS)[number])]?.alt ?? `${product.name} in size ${shown}, ${p} view`,
+    };
+    return (
+      <figure>
+        <SizeLineup images={{}} sizes={[...POSE_ORDER]} selectedSize={pose} onSelect={setPose} label={product.name} scene={scene} />
+        {/* No caption on the page; screen readers still hear what is shown */}
+        <figcaption className="sr-only" aria-live="polite">
+          Model wearing size {shown}, {pose} view
+        </figcaption>
+        <p className="mt-4 text-center text-[0.78rem] text-world-muted">Drag, or tap a pose beside her</p>
+      </figure>
+    );
+  }
 
   return (
     <figure>
@@ -82,37 +128,5 @@ export function SizeGallery({ product }: { product: Product }) {
   );
 }
 
-/**
- * The photographs of a piece worn in every size (Product.imagesBySize), laid out as Gallery is:
- * another size changes them all and keeps the view.
- */
-export function SizePhotoGallery({ product }: { product: Product }) {
-  const { size } = useSize();
-  const [shown, setShown] = useState(() => firstSize(product));
-  const [view, setView] = useState(0);
-  // A custom size keeps the photographs of the last one chosen.
-  if (size && size !== shown && photographedSizes(product).includes(size)) setShown(size);
-  return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:gap-8">
-      <div className="relative aspect-[9/10] flex-1 overflow-hidden rounded-[1.5rem] bg-world-surface max-lg:flex-none">
-        <SizeCarousel product={product} size={shown} view={view} onView={setView} eager />
-      </div>
-      <ul className="flex gap-3 lg:w-[7.25rem] lg:flex-col lg:gap-5">
-        {product.imagesBySize![shown].map((_, i) => (
-          <li key={i} className="w-20 shrink-0 lg:w-full">
-            <button
-              type="button"
-              aria-label={`Show the ${PHOTO_VIEWS[i]} view`}
-              aria-current={i === view}
-              title={photoAlt(product, shown, i)}
-              onClick={() => setView(i)}
-              className={`relative block aspect-[9/10] w-full overflow-hidden rounded-[0.5rem] border-2 transition-colors duration-300 ${i === view ? "border-house-gold" : "border-transparent"}`}
-            >
-              <SizePhoto product={product} size={shown} view={i} only={i} alt="" />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+/** The line of poses, left to right: the front in the middle. */
+const POSE_ORDER = ["side", "front", "back"] as const;

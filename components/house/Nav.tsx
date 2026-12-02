@@ -1,13 +1,14 @@
 ﻿"use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 import { SearchBar } from "./SearchBar";
 import { CartDrawer } from "@/components/commerce/CartDrawer";
 import { countOf, openBag, useBag } from "@/lib/bag";
-import { NAV_MAIN } from "./navigation";
+import { isActive, NAV_MAIN } from "./navigation";
 import { BagIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/ui/Icons";
 
 // While floating over a photograph the nav uses light house tokens, not the page's.
@@ -31,6 +32,7 @@ export function Nav({ overlay = false }: { overlay?: boolean }) {
   const closeMobile = useCallback(() => setMobileOpen(false), []);
   const [searchOpen, setSearchOpen] = useState(false);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const path = usePathname();
   const { bag, open: bagOpen } = useBag();
   const inBag = countOf(bag);
 
@@ -80,7 +82,7 @@ export function Nav({ overlay = false }: { overlay?: boolean }) {
               <ul className="flex items-center gap-8 2xl:gap-10">
                 {NAV_MAIN.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href} className="nav-link">
+                    <Link href={item.href} aria-current={isActive(item, path) ? "page" : undefined} className="nav-link">
                       {item.label}
                     </Link>
                   </li>

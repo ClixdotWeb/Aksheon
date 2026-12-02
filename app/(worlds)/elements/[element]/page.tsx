@@ -40,6 +40,8 @@ export default async function ElementPage({ params }: PageProps<"/elements/[elem
   const world = worlds[element];
   const [products, collections] = await Promise.all([getProducts({ element }), getCollections(element)]);
   const categories = categoriesOf(products);
+  // The first three, in the house's order (lib/commerce): The Couture leads with the Red Banarasi Silk Saree.
+  const featured = products.slice(0, 3);
   const eyebrow = `Collection ${ROMAN[ELEMENT_IDS.indexOf(element)]} of V`;
   const intro = world.mood.join(". ") + ".";
 
@@ -147,7 +149,7 @@ export default async function ElementPage({ params }: PageProps<"/elements/[elem
             <Container>
               <SectionHeading align="left" title="Featured pieces" />
               <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-5 lg:grid-cols-3">
-                {products.slice(0, 3).map((p) => (
+                {featured.map((p) => (
                   <li key={p.id}>
                     <ProductCard product={p} />
                   </li>

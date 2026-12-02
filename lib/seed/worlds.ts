@@ -97,10 +97,11 @@ const luxeLinenSet: Product = {
   customizable: true,
 };
 
-// The Red Banarasi Silk Saree: photographed in every size (scripts/split-saree.mjs).
-const BANARASI = "/assets/collections/couture/red-banarasi-saree";
+// The Red Banarasi Silk Saree: photographed in every size, front, side and back (XS1, XS2, XS3 …).
+const BANARASI = "/assets/collections/collection-banner/productsize";
 const BANARASI_SIZES = ["XS", "S", "M", "L", "XL"];
-const redBanarasiSaree: Product = {
+const BANARASI_STAGE = "/assets/collections/couture/red-banarasi-saree/cutouts-v5";
+export const redBanarasiSaree: Product = {
   id: "prd_red_banarasi_silk_saree",
   slug: "red-banarasi-silk-saree",
   name: "Red Banarasi Silk Saree", // TODO: final name
@@ -114,11 +115,24 @@ const redBanarasiSaree: Product = {
   madeToOrder: false,
   availability: "Availability to be confirmed", // TODO: ready to ship, or made to order and in how long
   images: {
-    front: { src: `${BANARASI}/m-2.jpg`, alt: "Red Banarasi Silk Saree in size M, front view" },
-    back: { src: `${BANARASI}/m-3.jpg`, alt: "Red Banarasi Silk Saree in size M, back view" },
+    front: { src: `${BANARASI}/M1.jpeg`, alt: "Red Banarasi Silk Saree in size M, front view" },
+    back: { src: `${BANARASI}/M3.jpeg`, alt: "Red Banarasi Silk Saree in size M, back view" },
   },
-  imagesBySize: Object.fromEntries(BANARASI_SIZES.map((size) => [size, [1, 2, 3].map((n) => `${BANARASI}/${size.toLowerCase()}-${n}.jpg`)])),
-  defaultSize: "M",
+  // The stage: the models cut out of the campaign photographs (XS1 … XL3), all the same height on one
+  // canvas, feet on one floor line, as the Luxe Linen Set's cutouts are.
+  modelStage: {
+    defaultSize: "M",
+    modelAspect: "520 / 876",
+    sizes: Object.fromEntries(
+      BANARASI_SIZES.map((size) => [
+        size,
+        (["front", "side", "back"] as const).map((view) => ({
+          src: `${BANARASI_STAGE}/${size.toLowerCase()}-${view}.webp`,
+          alt: `Red Banarasi silk saree with a gold zari border and gold butta, worn in size ${size}, ${view} view`,
+        })),
+      ]),
+    ),
+  },
   completeTheLookIds: [],
   customizable: true,
 };
@@ -145,4 +159,5 @@ const worldPieces: Product[] = (Object.keys(pieces) as ElementId[]).flatMap((ele
   })),
 );
 
+// The Red Banarasi Silk Saree leads the house's catalogue: lib/commerce puts it first.
 export const worldProducts: Product[] = [redBanarasiSaree, ...worldPieces, luxeLinenSet];

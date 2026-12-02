@@ -18,17 +18,16 @@ import { useSize } from "./SizeChoice";
  */
 export function PurchasePanel({ product }: { product: Product }) {
   const router = useRouter();
-  const { size, setSize } = useSize();
+  const { size, setSize, measuring, setMeasuring, askCustom } = useSize();
   const [qty, setQuantity] = useState(1);
   const [asked, setAsked] = useState(false); // a size was needed and not chosen
-  const [measuring, setMeasuring] = useState(false);
   const sizes = useRef<HTMLFieldSetElement>(null);
   const afterPanel = useRef<(() => void) | null>(null);
   const saved = useBag().measures;
   const measures = measuresFor(product, saved);
 
   // Leaving by the back button closes the panel: this page is kept for a return.
-  useEffect(() => () => setMeasuring(false), []);
+  useEffect(() => () => setMeasuring(false), [setMeasuring]);
 
   const withSize = (then: (size: string) => void) => {
     if (size === CUSTOM_SIZE && !measures) return setMeasuring(true);
@@ -41,7 +40,7 @@ export function PurchasePanel({ product }: { product: Product }) {
   const add = (s: string) => addToBag({ slug: product.slug, size: s, qty, measures: s === CUSTOM_SIZE ? (measures ?? undefined) : undefined });
 
   const keepMeasures = (cm: Partial<Record<MeasureId, number>>, unit: Unit, fit: Fit) => {
-    saveMeasures({ by: "self", unit, fit, cm: { ...saved?.cm, ...cm }, fitting: saved?.fitting });
+    saveMeasures({ by: "self", unit, fit, cm: { ...saved?.cm, ...cm }, extra: saved?.extra, fitting: saved?.fitting });
     setSize(CUSTOM_SIZE);
   };
   const onMeasured = (choice: MeasureChoice) => {
@@ -64,7 +63,7 @@ export function PurchasePanel({ product }: { product: Product }) {
       aria-haspopup={value === CUSTOM_SIZE ? "dialog" : undefined}
       onClick={() => {
         setAsked(false);
-        if (value === CUSTOM_SIZE) setMeasuring(true);
+        if (value === CUSTOM_SIZE) askCustom();
         else setSize(value);
       }}
       className={`min-h-11 min-w-13 border px-4 text-[0.86rem] uppercase tracking-[0.08em] transition-colors duration-300 disabled:opacity-35 ${
@@ -106,7 +105,7 @@ export function PurchasePanel({ product }: { product: Product }) {
           size={size}
           onContinue={onMeasured}
           onFitting={(fitting) => {
-            saveMeasures({ by: "atelier", unit: saved?.unit ?? "cm", fit: saved?.fit ?? "Regular", cm: saved?.cm ?? {}, fitting });
+            saveMeasures({ by: "atelier", unit: saved?.unit ?? "cm", fit: saved?.fit ?? "Regular", cm: saved?.cm ?? {}, extra: saved?.extra, fitting });
             setSize(CUSTOM_SIZE);
           }}
           onBuy={() => {

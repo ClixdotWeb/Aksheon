@@ -29,6 +29,21 @@ export type Gender = "women" | "men" | "unisex";
 
 export type ProductVariant = { id: string; size?: string; colour?: string; available: boolean };
 
+/**
+ * One photograph on a model stage. focusX / focusY (0–1, default 0.5 / 0.4): the point kept in place
+ * when the photograph is cropped to the stage, so face and torso land in the same spot in every view.
+ */
+export type StagePhoto = { src: string; alt?: string; focusX?: number; focusY?: number };
+
+/** A model by size: one size's poses in a line (SizeLineup), as cutouts on the page. */
+export type ModelStageData = {
+  /** Size → its views, in order (front, side, back). A size without any falls back to defaultSize's. */
+  sizes: Record<string, StagePhoto[]>;
+  defaultSize: string;
+  /** The cutouts' shared canvas, width / height (e.g. "616 / 1200"): every model the same height, feet on one line. */
+  modelAspect?: string;
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -52,10 +67,8 @@ export type Product = {
   tags?: string[];
   /** sizes: a photograph per size (size → path); choosing a size then shows its photograph. */
   images: { front?: Media; back?: Media; details?: Media[]; sizes?: Record<string, string> };
-  /** Photographs of the piece worn in each size: side, front, back. Its page then follows the size. */
-  imagesBySize?: Record<string, string[]>;
-  /** The size such a piece opens on. */
-  defaultSize?: string;
+  /** Photographs of the piece worn in each size, several views each, on one fixed stage. Its page then follows the size. */
+  modelStage?: ModelStageData;
   sketch?: Media;
   completeTheLookIds: string[];
   customizable: boolean;

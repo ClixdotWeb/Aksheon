@@ -2,6 +2,8 @@ import type { Product } from "@/lib/types";
 
 /** Made to measure: what the atelier needs for a piece, and how it is written out. Always kept in cm. */
 export type MeasureId = "bust" | "waist" | "hips" | "height";
+/** Taken in the Fitting Room on the Custom Fit page, kept for the atelier beside the four the pieces ask for. */
+export type ExtraMeasureId = "shoulder" | "length";
 export type Unit = "cm" | "in";
 export type Fit = "Close" | "Regular" | "Relaxed";
 /** An appointment asked for, not yet given: the atelier confirms it once the piece is ordered. */
@@ -13,6 +15,8 @@ export type Measures = {
   unit: Unit;
   fit: Fit;
   cm: Partial<Record<MeasureId, number>>;
+  /** In cm, as `cm`. */
+  extra?: Partial<Record<ExtraMeasureId, number>>;
   fitting?: Fitting;
 };
 
@@ -21,6 +25,7 @@ export const TIMES: PartOfDay[] = ["Morning", "Afternoon", "Evening"];
 export const MEASURE_IDS: MeasureId[] = ["bust", "waist", "hips", "height"];
 /** What a person's measures can be, in cm: outside these, a number was probably mistyped. */
 export const RANGE: Record<MeasureId, [number, number]> = { bust: [60, 160], waist: [45, 150], hips: [60, 170], height: [130, 215] };
+export const EXTRA_RANGE: Record<ExtraMeasureId, [number, number]> = { shoulder: [28, 60], length: [90, 180] };
 
 export const measureName = (id: MeasureId, gender: Product["gender"]) =>
   id === "bust" ? (gender === "women" ? "Bust" : "Chest") : id[0].toUpperCase() + id.slice(1);
@@ -61,7 +66,8 @@ export function isMeasures(m: unknown): m is Measures {
     !!x.cm &&
     typeof x.cm === "object" &&
     (x.fitting === undefined || isFitting(x.fitting)) &&
-    MEASURE_IDS.every((id) => x.cm[id] === undefined || inRange(id, x.cm[id]))
+    MEASURE_IDS.every((id) => x.cm[id] === undefined || inRange(id, x.cm[id])) &&
+    (x.extra === undefined || (typeof x.extra === "object" && (Object.keys(EXTRA_RANGE) as ExtraMeasureId[]).every((id) => x.extra![id] === undefined || (typeof x.extra![id] === "number" && x.extra![id]! >= EXTRA_RANGE[id][0] && x.extra![id]! <= EXTRA_RANGE[id][1]))))
   );
 }
 

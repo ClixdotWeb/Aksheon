@@ -30,6 +30,12 @@ export function jumpTo(y: number) {
   else window.scrollTo(0, y);
 }
 
+/** Glide to a scroll position, through Lenis when it is running; the browser's own smooth scroll if not. */
+export function glideTo(y: number, duration = 1.6) {
+  if (instance) instance.scrollTo(y, { duration, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  else window.scrollTo({ top: y, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
 /**
  * Site-wide smooth scrolling (Lenis, CLAUDE.md §8), driven by GSAP's ticker so every
  * ScrollTrigger animation reads the same smoothed position. Off for reduced motion.

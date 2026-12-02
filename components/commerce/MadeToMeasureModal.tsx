@@ -338,12 +338,12 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
         </button>
         {/* Small screens scroll as one, the model on top; from lg only the middle of the form scrolls */}
         <div data-scroll className="flex h-full w-full flex-col overflow-y-auto overscroll-contain lg:flex-row lg:overflow-hidden">
-          <div className={`relative shrink-0 flex-col items-center overflow-hidden bg-measure-panel pb-5 pt-14 [--figure:min(38svh,21rem)] lg:flex lg:h-full lg:w-[28rem] lg:justify-center lg:py-6 lg:[--figure:min(100svh-10.5rem,43.75rem)] ${step === "measure" ? "flex" : "hidden"}`}>
+          <div className={`relative shrink-0 flex-col items-center overflow-hidden bg-measure-panel pb-10 pt-14 [--figure:clamp(21rem,62svh,33rem)] lg:flex lg:h-full lg:w-[28rem] lg:justify-center lg:pb-6 lg:pt-6 lg:[--figure:min(100svh-10.5rem,43.75rem)] ${step === "measure" ? "flex" : "hidden"}`}>
             <div
               role="radiogroup"
               aria-label="Size"
               onKeyDown={onSizeKey}
-              className={`relative z-10 flex items-start justify-center gap-1.5 min-[360px]:gap-2.5 sm:gap-3.5 ${step === "measure" ? "" : "invisible"}`}
+              className={`relative z-10 flex items-start justify-center gap-1.5 min-[400px]:gap-2.5 sm:gap-3.5 ${step === "measure" ? "" : "invisible"}`}
             >
               {([...SIZE_KEYS, "custom"] as const).map((s) => {
                 const on = selected === s;
@@ -370,10 +370,16 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
                 );
               })}
             </div>
-            <div className="relative mt-3 h-[var(--figure)] max-w-full" style={{ aspectRatio: `${POSE_SIZE.width} / ${POSE_SIZE.height}` }}>
+            <div className="relative mt-5 h-[var(--figure)] max-w-full lg:mt-3" style={{ aspectRatio: `${POSE_SIZE.width} / ${POSE_SIZE.height}` }}>
               <ModelTurnaround ref={model} initial={opening} onSizeShown={setBody} label={`Model in a long cocoa halter dress, size ${body}`} />
               <span aria-hidden className="pointer-events-none absolute left-1/2 top-[96.2%] h-[3.4%] w-[58%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--house-umber-deep)_32%,transparent),transparent)] mix-blend-multiply" />
               <Guides size={body} gender={product.gender} ids={ids} active={step === "measure" && by === "self" ? active : null} />
+              {/* Sits just under her feet, taking no room from the figure */}
+              <p aria-hidden className="label-caps pointer-events-none absolute left-1/2 top-[calc(100%+0.25rem)] z-10 flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap text-[0.58rem] !tracking-[0.28em] text-measure-ink/70">
+                <span className="size-[5px] rotate-45 bg-measure-gold" />
+                Tap the model to view her side and back
+                <span className="size-[5px] rotate-45 bg-measure-gold" />
+              </p>
             </div>
           </div>
 

@@ -29,7 +29,7 @@ export function QtyStepper({ qty, onChange, label, min = 1 }: { qty: number; onC
 export function BagItem({ line, onQty, onRemove, onNavigate }: { line: BagLine; onQty?: (qty: number) => void; onRemove?: () => void; onNavigate?: () => void }) {
   const product = findProduct(line.slug);
   if (!product) return null;
-  const photo = product.images.sizes?.[line.size] ?? product.imagesBySize?.[line.size]?.[1];
+  const photo = product.images.sizes?.[line.size] ?? (product.modelStage?.sizes[line.size] ?? product.modelStage?.sizes[product.modelStage.defaultSize])?.[0]?.src; // the front
   return (
     <li className="flex gap-5 border-b border-current/15 py-6">
       <Link href={`/product/${product.slug}`} onClick={onNavigate} className="block w-24 shrink-0" tabIndex={-1} aria-hidden>

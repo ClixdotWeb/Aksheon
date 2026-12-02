@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
     browserToTerminal: false,
   },
   partialPrefetching: true,
+  // AVIF first, WebP after (CLAUDE.md §10). 90: the model stage keeps the weave of the silk sharp.
+  images: {
+    formats: ["image/avif", "image/webp"],
+    qualities: [75, 90],
+  },
   turbopack: {
     rules: {
       "*.css": {

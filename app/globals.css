@@ -204,14 +204,16 @@ body {
     bottom: 10px;
     height: 1px;
     background: currentColor;
-    transform: scaleX(0);
+    opacity: 0.75;
+    /* A hairline: half a pixel, finer than the 1px border can go */
+    transform: scaleX(0) scaleY(0.5);
     transform-origin: left;
     transition: transform var(--world-duration) var(--world-ease);
   }
   &:hover::after,
   &[aria-current="page"]::after,
   &[aria-expanded="true"]::after {
-    transform: scaleX(1);
+    transform: scaleX(1) scaleY(0.5);
   }
 }
 
@@ -682,4 +684,10 @@ a.lookbook-panel:focus-visible .lookbook-label {
   html.tr-js :is(main h1, main h2, main h3, main h4, main p, main blockquote):not([data-reveal] *, [data-text-static], [data-text-static] *, [class*="rv-"], [class*="animate-"], [aria-hidden="true"], [aria-hidden="true"] *, .sr-only) {
     opacity: 0;
   }
+}
+
+/* The Fitting Room: a cream shimmer where she will stand, until her first frames are in. */
+@keyframes fr-shimmer {
+  from { background-position: 150% 0, 0 0; }
+  to { background-position: -100% 0, 0 0; }
 }

@@ -3,9 +3,10 @@
 import type { ElementId } from "@/themes/types";
 import type { Look, Product } from "@/lib/types";
 import { swarnamayuraLooks, swarnamayuraProducts } from "@/lib/seed/swarnamayura";
-import { worldProducts } from "@/lib/seed/worlds";
+import { redBanarasiSaree, worldProducts } from "@/lib/seed/worlds";
 
-const products: Product[] = [...swarnamayuraProducts, ...worldProducts];
+// The order the house shows its pieces in, everywhere: the Red Banarasi Silk Saree leads The Couture.
+const products: Product[] = [redBanarasiSaree, ...swarnamayuraProducts, ...worldProducts.filter((p) => p !== redBanarasiSaree)];
 const looks: Look[] = [...swarnamayuraLooks];
 
 export async function getProduct(slug: string): Promise<Product | null> {
