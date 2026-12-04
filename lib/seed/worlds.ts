@@ -97,6 +97,198 @@ const luxeLinenSet: Product = {
   customizable: true,
 };
 
+// The Pure Khadi Cotton Co-ord Set, for women and for men: a beige V-neck top over emerald wide-leg
+// pants with a hand-painted leaf print, photographed in a sunlit courtyard. Handcrafted to order, so it
+// can be asked for sooner (earlyOrder) and the atelier says whether it can be done. Price to be confirmed.
+const KHADI = "/assets/products/theearth";
+const khadiShared = {
+  element: "earth",
+  category: "Co-ords",
+  price: null, // TODO: price in whole rupees
+  fabric: "Pure handwoven khadi cotton",
+  technique: "Hand-painted leaf print",
+  care: "Gentle hand wash in cold water; dry in shade",
+  madeToOrder: true,
+  leadTimeDays: 21,
+  availability: "Handcrafted to order: dispatched in 2 to 3 weeks",
+  earlyOrder: { open: true, soonestDays: 7 },
+  completeTheLookIds: [],
+  customizable: true,
+  stylingTip:
+    "Complete the look with chunky wooden bead jewellery, a woven tote bag, and tan leather flat sandals for an effortlessly grounded, bohemian aesthetic.",
+} satisfies Partial<Product>;
+const khadiHighlights = (who: "women" | "men"): Product["highlights"] => [
+  { title: "Authentic fabric", body: "Made from 100% pure, sustainable khadi cotton that softens with every wash." },
+  { title: "Artisan crafted", body: "Bespoke hand-painted leaf motifs: no two pieces are exactly alike." },
+  {
+    title: "Comfort-first design",
+    body: who === "women" ? "Stretchy paperbag waist, breathable loose fit, and convenient side pockets." : "Smocked elastic waist, breathable loose fit, and deep side pockets.",
+  },
+  { title: "Versatile styling", body: "Ideal for summer travel, casual workdays, resort wear, or lounging in style." },
+];
+const khadiWomen: Product = {
+  ...khadiShared,
+  id: "prd_pure_khadi_coord_women",
+  slug: "pure-khadi-cotton-coord-set-women",
+  name: "Pure Khadi Cotton Co-ord Set for Women",
+  subtitle: "Hand-painted leaf print wide-leg pants & V-neck kimono top",
+  seoTitle: "Pure Khadi Cotton Co-ord Set for Women | Hand-Painted Leaf Print Wide-Leg Pants & V-Neck Kimono Top",
+  gender: "women",
+  description:
+    "Elevate your everyday wardrobe with this eco-friendly, pure khadi co-ord set. Crafted from breathable, handwoven khadi fabric, this two-piece outfit features a chic beige V-neck top with wide elbow-length sleeves and high-waisted emerald-green wide-leg pants. Subtle, hand-painted leaf prints add an organic, artisanal touch to the trousers, while the smocked elastic waistband and spacious pockets ensure all-day comfort.",
+  highlights: khadiHighlights("women"),
+  variants: ["XS", "S", "M", "L", "XL"].map((size) => ({ id: `v_${size}`, size, available: true })),
+  tags: ["khadi", "khadi cotton", "co-ord set", "leaf print", "hand-painted", "kimono top", "wide-leg pants", "green", "beige", "women"],
+  images: {
+    front: { src: `${KHADI}/the-erthw1.png`, alt: "Beige khadi V-neck kimono top with elbow-length sleeves over emerald-green wide-leg pants with a hand-painted leaf print, front view" },
+    back: { src: `${KHADI}/the-erthw4.png`, alt: "The khadi co-ord set from the back: the loose beige top and the smocked waist of the emerald pants" },
+    details: [
+      { src: `${KHADI}/the-erthw2.png`, alt: "The khadi co-ord set in movement, the emerald wide-leg pants swinging with each step" },
+      { src: `${KHADI}/the-erthw3.png`, alt: "The khadi co-ord set from the side, a hand in the pocket of the emerald wide-leg pants" },
+    ],
+  },
+};
+const khadiMen: Product = {
+  ...khadiShared,
+  id: "prd_pure_khadi_coord_men",
+  slug: "pure-khadi-cotton-coord-set-men",
+  name: "Pure Khadi Cotton Co-ord Set for Men",
+  subtitle: "Hand-painted leaf print wide-leg pants & V-neck top",
+  seoTitle: "Pure Khadi Cotton Co-ord Set for Men | Hand-Painted Leaf Print Wide-Leg Pants & V-Neck Top",
+  gender: "men",
+  description:
+    "An easy, eco-friendly co-ord set in pure khadi. Crafted from breathable, handwoven khadi fabric, this two-piece outfit pairs a relaxed beige V-neck top with wide short sleeves and emerald-green wide-leg pants. Subtle, hand-painted leaf prints add an organic, artisanal touch to the trousers, while the smocked elastic waistband and deep pockets keep it comfortable all day.",
+  highlights: khadiHighlights("men"),
+  variants: ["S", "M", "L", "XL"].map((size) => ({ id: `v_${size}`, size, available: true })),
+  tags: ["khadi", "khadi cotton", "co-ord set", "leaf print", "hand-painted", "wide-leg pants", "green", "beige", "men", "menswear"],
+  images: {
+    front: { src: `${KHADI}/the-erthm1.png`, alt: "Relaxed beige khadi V-neck top with wide short sleeves over emerald-green wide-leg pants with a hand-painted leaf print, front view" },
+    back: { src: `${KHADI}/the-erthm2.png`, alt: "The men's khadi co-ord set from the back: the loose beige top and the smocked waist of the emerald pants" },
+    details: [{ src: `${KHADI}/the-erthm3.png`, alt: "The men's khadi co-ord set, seated on a stone wall, the emerald pants falling loose" }],
+  },
+};
+
+// Indigo Bloom: an oatmeal khadi tunic embroidered in indigo, over midnight-indigo wide-leg trousers with
+// embroidered hems. Front, side and back, photographed against a blue wall. Price to be confirmed.
+const indigoBloom: Product = {
+  ...khadiShared,
+  id: "prd_indigo_bloom_coord_women",
+  slug: "indigo-bloom-khadi-coord-set-women",
+  name: "Indigo Bloom Pure Khadi Co-ord Set for Women",
+  subtitle: "Hand-embroidered V-neck tunic & wide-leg palazzo trousers",
+  seoTitle: "Indigo Bloom Hand-Embroidered Pure Khadi Women Co-Ord Set",
+  gender: "women",
+  description:
+    "Rooted in heritage and designed for effortless everyday luxury, this two-piece co-ord set brings together the breathable, textured charm of pure handspun khadi with intricate artisanal embroidery. Featuring a relaxed tunic paired with flowing wide-leg trousers, this ensemble moves seamlessly from slow mornings to creative afternoons.",
+  fabric: "100% pure handspun, handwoven khadi cotton",
+  technique: "Hand embroidery",
+  highlights: [
+    { title: "Fabric", body: "100% pure handspun, handwoven khadi cotton. Naturally breathable, lightweight, and softer with every wash." },
+    { title: "Colour palette", body: "An unbleached oatmeal, raw ecru top paired with deep midnight-indigo trousers." },
+    { title: "Style & silhouette", body: "A relaxed, boxy tunic with a deep V-neckline, drop shoulders and wide three-quarter sleeves, over high-waisted wide-leg palazzo trousers with side pockets." },
+    { title: "Embroidery", body: "Delicate folk-inspired floral and vine motifs in contrasting indigo thread along the V-neckline and sleeve cuffs, with statement border work along the trouser hems." },
+  ],
+  stylingTip:
+    "For the day, keep it grounded with worn-in white canvas sneakers and a matching embroidered indigo sling or tote. To elevate it, swap the sneakers for tan leather kolhapuris or strappy block heels, and layer oxidised silver jhumkas and a chunky tribal necklace to frame the V-neckline.",
+  variants: ["XS", "S", "M", "L", "XL"].map((size) => ({ id: `v_${size}`, size, available: true })),
+  tags: ["khadi", "khadi cotton", "co-ord set", "indigo", "embroidered", "hand embroidery", "palazzo", "wide-leg", "tunic", "ecru", "oatmeal", "women"],
+  images: {
+    front: { src: `${KHADI}/indigo-bloom-1.png`, alt: "Oatmeal khadi tunic with indigo floral embroidery at the V-neckline and cuffs, over midnight-indigo wide-leg trousers with embroidered hems, front view" },
+    back: { src: `${KHADI}/indigo-bloom-3.png`, alt: "The Indigo Bloom co-ord set from the back: the boxy ecru tunic and the indigo trousers' embroidered border" },
+    details: [{ src: `${KHADI}/indigo-bloom-2.png`, alt: "The Indigo Bloom co-ord set from the side, a hand in the pocket of the indigo palazzo trousers" }],
+  },
+};
+
+// Indigo Trim: a sand khadi pullover with indigo geometric borders, over indigo knee-length shorts with an
+// embroidered hem. Front, side and back, against the same blue wall as Indigo Bloom. Price to be confirmed.
+const indigoTrim: Product = {
+  ...khadiShared,
+  id: "prd_indigo_trim_coord_men",
+  slug: "indigo-trim-khadi-shirt-shorts-men",
+  name: "Indigo Trim Pure Khadi Shirt & Shorts for Men",
+  subtitle: "Relaxed embroidered crew-neck shirt & drawstring shorts",
+  seoTitle: "Indigo Trim Pure Khadi Relaxed Men Shirt & Shorts Co-Ord",
+  gender: "men",
+  description:
+    "Effortless, grounded, and built for warm-weather comfort, this men’s co-ord set reimagines traditional khadi for a modern, laid-back wardrobe. Crafted from pure, airy khadi cotton, the relaxed silhouette and subtle geometric embroidery offer a refined yet easygoing aesthetic for resort days, weekend lounging, or coastal getaways.",
+  fabric: "100% pure handspun, handwoven khadi cotton",
+  technique: "Hand embroidery",
+  highlights: [
+    { title: "Fabric", body: "100% pure handspun, handwoven khadi cotton, prized for its organic slub texture, breathability and temperature-regulating comfort." },
+    { title: "Colour palette", body: "A natural unbleached ecru, sand top paired with deep indigo-blue shorts." },
+    { title: "Style & silhouette", body: "A relaxed, drop-shoulder crew-neck pullover with three-quarter sleeves and a curved hem, over tailored-yet-relaxed knee-length shorts with an elasticated drawstring waist and deep side pockets." },
+    { title: "Embroidery", body: "Clean, minimalist geometric borders in contrasting indigo along the neckline, cuffs and shirt hem, mirrored by a delicate floral-geometric trim along the hem of the shorts." },
+  ],
+  stylingTip:
+    "For resort and beach days, pair it with off-white woven leather mules, espadrilles or tan leather slides, and layered oxidised silver chains. Or wear the pieces apart: the embroidered ecru top with relaxed linen trousers or light-wash denim, the indigo shorts with a crisp white linen shirt.",
+  variants: ["S", "M", "L", "XL"].map((size) => ({ id: `v_${size}`, size, available: true })),
+  tags: ["khadi", "khadi cotton", "co-ord set", "indigo", "embroidered", "hand embroidery", "shorts", "shirt", "resort", "ecru", "sand", "men", "menswear"],
+  images: {
+    front: { src: `${KHADI}/indigo-trim-1.png`, alt: "Sand khadi crew-neck shirt with indigo geometric borders at the neck, cuffs and hem, over indigo knee-length shorts with an embroidered hem, front view" },
+    back: { src: `${KHADI}/indigo-trim-3.png`, alt: "The Indigo Trim co-ord from the back: the relaxed ecru shirt with its curved hem, and the indigo shorts' embroidered trim" },
+    details: [{ src: `${KHADI}/indigo-trim-2.png`, alt: "The Indigo Trim co-ord from the side, a hand in the pocket of the indigo drawstring shorts" }],
+  },
+};
+
+// The Maroon Kurta Set: a sleeveless maroon khadi kurta with cream and rust yoke embroidery, over ecru
+// wide-leg trousers. Front, side and back, in a red-brick lane. Price to be confirmed.
+const maroonKurta: Product = {
+  ...khadiShared,
+  id: "prd_maroon_kurta_set_men",
+  slug: "maroon-embroidered-khadi-kurta-set-men",
+  name: "Maroon Embroidered Khadi Kurta Set for Men",
+  subtitle: "Sleeveless embroidered kurta & wide-leg ecru trousers",
+  seoTitle: "Men Maroon Embroidered Sleeveless Khadi Kurta & Trousers Set",
+  gender: "men",
+  description:
+    "Designed for warm-weather ease and statement craft, this relaxed men’s co-ord pairs a sleeveless deep maroon kurta with breezy, wide-leg ecru trousers. Detailed with bold folk-inspired neckline embroidery in earthy cream and rust tones.",
+  fabric: "100% pure handspun, handwoven khadi cotton",
+  technique: "Hand embroidery",
+  highlights: [
+    { title: "Fabric", body: "100% pure handspun, handwoven khadi cotton." },
+    { title: "Colour", body: "Deep maroon and natural ecru." },
+    { title: "Style & embroidery", body: "A relaxed sleeveless slit-neck tunic with ornate yoke embroidery, paired with straight wide-leg khadi pants." },
+  ],
+  stylingTip: "Pair with tan leather kolhapuri sandals and layered beaded or oxidised silver jewellery for a grounded, contemporary look.",
+  variants: ["S", "M", "L", "XL"].map((size) => ({ id: `v_${size}`, size, available: true })),
+  tags: ["khadi", "khadi cotton", "kurta", "kurta set", "sleeveless", "maroon", "ecru", "embroidered", "hand embroidery", "wide-leg", "men", "menswear"],
+  images: {
+    front: { src: `${KHADI}/maroon-kurta-1.png`, alt: "Sleeveless maroon khadi kurta with cream and rust folk embroidery at the slit neckline and yoke, over ecru wide-leg trousers, front view" },
+    back: { src: `${KHADI}/maroon-kurta-3.png`, alt: "The maroon kurta set from the back: the plain maroon kurta and the loose ecru trousers" },
+    details: [{ src: `${KHADI}/maroon-kurta-2.png`, alt: "The maroon kurta set from the side, leaning on a brick wall, a hand in the pocket of the ecru trousers" }],
+  },
+};
+
+// The Maroon Halter Set: a maroon khadi halter with ivory and rust floral embroidery and a tasselled
+// handkerchief hem, over an ecru tiered maxi skirt. Front, side (seated) and back, in the same red-brick
+// lane as the men's kurta set. Price to be confirmed.
+const maroonHalter: Product = {
+  ...khadiShared,
+  id: "prd_maroon_halter_set_women",
+  slug: "maroon-embroidered-khadi-halter-skirt-set-women",
+  name: "Maroon Embroidered Khadi Halter & Skirt Set for Women",
+  subtitle: "Folk-embroidered halter top & tiered maxi skirt",
+  seoTitle: "Women Maroon Folk-Embroidered Khadi Halter & Tiered Skirt Set",
+  gender: "women",
+  description:
+    "Bohemian ease meets artisanal heritage in this breathable two-piece co-ord. Featuring a rich maroon halter-neck crop top with intricate floral embroidery and tassel trim, paired with a flowing, unbleached ecru tiered maxi skirt with a drawstring waist.",
+  fabric: "100% pure handspun, handwoven khadi cotton",
+  technique: "Hand embroidery",
+  highlights: [
+    { title: "Fabric", body: "100% pure handspun, handwoven khadi cotton." },
+    { title: "Colour", body: "Deep maroon and raw ecru." },
+    { title: "Style & embroidery", body: "A handkerchief-hem halter top with warm ivory and rust floral threadwork and tassel trim, over an airy tiered maxi skirt with a drawstring waist." },
+  ],
+  stylingTip: "Style with oxidised silver chokers, stacked bangles and tan gladiator sandals for an effortless festival or resort look.",
+  variants: ["XS", "S", "M", "L", "XL"].map((size) => ({ id: `v_${size}`, size, available: true })),
+  tags: ["khadi", "khadi cotton", "co-ord set", "halter", "crop top", "tiered skirt", "maxi skirt", "maroon", "ecru", "embroidered", "hand embroidery", "boho", "women"],
+  images: {
+    front: { src: `${KHADI}/maroon-halter-1.png`, alt: "Maroon khadi halter top with ivory and rust floral embroidery and a tasselled handkerchief hem, over an ecru tiered maxi skirt, front view" },
+    back: { src: `${KHADI}/maroon-halter-3.png`, alt: "The maroon halter set from the back: the halter tied at the neck and waist, and the ecru tiered skirt" },
+    details: [{ src: `${KHADI}/maroon-halter-2.png`, alt: "The maroon halter set seated against a brick wall, the ecru tiered skirt falling in soft folds" }],
+  },
+};
+
 // The Red Banarasi Silk Saree: photographed in every size, front, side and back (XS1, XS2, XS3 …).
 const BANARASI = "/assets/collections/collection-banner/productsize";
 const BANARASI_SIZES = ["XS", "S", "M", "L", "XL"];
@@ -159,5 +351,6 @@ const worldPieces: Product[] = (Object.keys(pieces) as ElementId[]).flatMap((ele
   })),
 );
 
-// The Red Banarasi Silk Saree leads the house's catalogue: lib/commerce puts it first.
-export const worldProducts: Product[] = [redBanarasiSaree, ...worldPieces, luxeLinenSet];
+// The Red Banarasi Silk Saree leads the house's catalogue: lib/commerce puts it first. The khadi
+// co-ord sets (Indigo Bloom first) lead The Earth.
+export const worldProducts: Product[] = [redBanarasiSaree, maroonHalter, maroonKurta, indigoTrim, indigoBloom, khadiWomen, khadiMen, ...worldPieces, luxeLinenSet];

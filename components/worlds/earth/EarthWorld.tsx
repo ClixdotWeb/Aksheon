@@ -120,7 +120,14 @@ export function EarthWorld({
       />
 
       {/* ── SHOP ─────────────────────────────────────────────── */}
-      <ShopListing title={`Shop ${world.shortName}`} products={products} />
+      <ShopListing
+        title={`Shop ${world.shortName}`}
+        products={products}
+        chips={[
+          { label: "Women", genders: ["women"] },
+          { label: "Men", genders: ["men"] },
+        ]}
+      />
 
       {/* ── STYLE IT: the banner, in the same frame as The Couture's and The Fit's (inset, rounded,
           16:10 → 2:1). The moss gown stands whole at the right, full height, melting into a ground

@@ -13,6 +13,7 @@ import { PurchasePanel } from "@/components/commerce/PurchasePanel";
 import { SizeGallery, SizeProvider } from "@/components/commerce/SizeChoice";
 import { ShareButton } from "@/components/commerce/ShareButton";
 import type { Media } from "@/lib/types";
+import { markdownToHtml, markdownToText } from "@/lib/markdown";
 
 // Every page here is built ahead of time and is nothing without its slug: no placeholder to show first.
 export const instant = false;
@@ -23,7 +24,8 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/product/[slug]">): Promise<Metadata> {
   const product = await getProduct((await params).slug);
-  return product ? { title: product.name, description: product.description } : {};
+  if (!product) return {};
+  return { title: product.seoTitle ?? product.name, description: markdownToText(product.description).slice(0, 170) };
 }
 
 // Product detail page (CLAUDE.md §4.4), the same for every piece in the house: photographs on the
@@ -44,7 +46,31 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
     ...(product.images.details ?? []).map((img, i) => ({ label: `Detail ${i + 1}`, img })),
   ].filter((v): v is { label: string; img: Media } => Boolean(v.img));
 
+  // Everything said about the piece, in one column of sections under the buttons: the description,
+  // its highlights and styling note (where it has them), then details and shipping.
   const details: [string, React.ReactNode][] = [
+    ["Description", <div key="desc" className="rich-text" dangerouslySetInnerHTML={{ __html: markdownToHtml(product.description) }} />],
+    ...(product.highlights?.length
+      ? ([
+          [
+            "Highlights",
+            <dl key="hl" className="flex flex-col gap-4">
+              {product.highlights.map((h) => (
+                <div key={h.title}>
+                  <dt className="text-world-text">{h.title}</dt>
+                  <dd className="mt-0.5">{h.body}</dd>
+                </div>
+              ))}
+            </dl>,
+          ],
+        ] satisfies [string, React.ReactNode][])
+      : []),
+    ...(product.stylingTip
+      ? ([["Styling note", <p key="tip" className="font-display text-[1.08rem] italic leading-relaxed text-world-text">{product.stylingTip}</p>]] satisfies [
+          string,
+          React.ReactNode,
+        ][])
+      : []),
     [
       "Product details",
       <dl key="d" className="grid grid-cols-[7rem_1fr] gap-y-2">
@@ -74,19 +100,6 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
         .
       </p>,
     ],
-    [
-      "Help with this piece",
-      <p key="h">
-        <Link href="/contact?about=piece" className="underline underline-offset-4">
-          Ask the concierge
-        </Link>
-        , or{" "}
-        <Link href="/the-style/consultation" className="underline underline-offset-4">
-          book a styling session
-        </Link>
-        .
-      </p>,
-    ],
   ];
 
   return (
@@ -110,7 +123,7 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
             </div>
           </div>
           <h1 className="mt-1 font-display text-[clamp(2rem,2.9vw,2.9rem)] font-light leading-[1.1] text-world-text">{product.name}</h1>
-          <p className="mt-4 max-w-[34rem] text-[1rem] leading-relaxed text-world-muted">{product.description}</p>
+          {product.subtitle && <p className="label-caps mt-3 text-[0.68rem] leading-relaxed text-world-muted">{product.subtitle}</p>}
           <p className="mt-6 text-[1.4rem] tracking-[0.04em] text-world-text">{formatINR(product.price)}</p>
           {product.price !== null && <p className="mt-1 text-[0.9rem] text-world-muted">Inclusive of all taxes</p>}
 

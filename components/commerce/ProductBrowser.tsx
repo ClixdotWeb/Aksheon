@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Product } from "@/lib/types";
+import type { Gender, Product } from "@/lib/types";
 import { Container } from "@/components/ui/Section";
 import { countChosen, Filters, passes, type Chosen } from "./Filters";
 import { FilterSheet } from "./FilterSheet";
 import { ProductCard } from "./ProductCard";
 import { SortMenu } from "./SortMenu";
 
-/** A chip: a label and the product categories it shows. */
-export type ChipGroup = { label: string; categories: string[] };
+/** A chip: a label and the pieces it shows, by category, by who they are for (a unisex piece is for both), or by both. */
+export type ChipGroup = { label: string; categories?: string[]; genders?: Gender[] };
+const inGroup = (p: Product, g: ChipGroup) =>
+  (!g.categories || g.categories.includes(p.category)) && (!g.genders || p.gender === "unisex" || g.genders.includes(p.gender));
 
 /** Looks shown at first, and added by each "View more" (a multiple of 2, 3 and 4 columns). */
 const PAGE = 12;
@@ -43,7 +45,7 @@ export function ProductBrowser({ products, chips }: { products: Product[]; chips
 
   const shown = useMemo(() => {
     const group = chips.find((c) => c.label === chip);
-    const list = products.filter((p) => (!group || group.categories.includes(p.category)) && passes(p, chosen));
+    const list = products.filter((p) => (!group || inGroup(p, group)) && passes(p, chosen));
     if (sort === "newest") list.reverse();
     if (sort === "price-asc") list.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || 0);
     if (sort === "price-desc") list.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { requestAppointment } from "@/app/(house)/actions";
 
 const SUBJECTS = [
   { id: "styling", label: "Styling" },
@@ -30,19 +31,26 @@ export function Field({ id, label, optional, ...input }: { id: string; label: st
 
 /**
  * Request an appointment: what it is about, who is asking, when, and a few words.
- * TODO: send to the booking service (lib/booking.ts, server-side). Until it is connected nothing
- * leaves the page, and the note after submitting says so.
+ * Sent to the house (Admin → Enquiries), where the team answers it.
  */
-export function ContactForm({ about }: { about?: string }) {
+export function ContactForm({ about, person }: { about?: string; person?: string }) {
   const [subject, setSubject] = useState<string>(SUBJECTS.some((s) => s.id === about) ? about! : "styling");
-  const [note, setNote] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; message: string } | null>(null);
+  const [pending, start] = useTransition();
 
   return (
     <form
       className="flex flex-col gap-9"
       onSubmit={(e) => {
         e.preventDefault();
-        setNote(true);
+        const form = e.currentTarget;
+        const data = new FormData(form);
+        start(async () => {
+          const r = await requestAppointment(data);
+          setNote(r);
+          if (r.ok) form.reset();
+          else if ("field" in r && r.field) form.querySelector<HTMLElement>(`[name="${r.field}"]`)?.focus();
+        });
       }}
     >
       <fieldset>
@@ -71,19 +79,20 @@ export function ContactForm({ about }: { about?: string }) {
         <label htmlFor="message" className="label-caps block text-[0.62rem] text-world-muted">
           A few words
         </label>
-        <textarea id="message" name="message" required rows={4} placeholder="The occasion, the piece, or the idea" className={`${field} resize-y py-3 leading-relaxed`} />
+        <textarea id="message" name="message" required rows={4} defaultValue={person ? `I would like to book ${person}. The occasion is ` : undefined} placeholder="The occasion, the piece, or the idea" className={`${field} resize-y py-3 leading-relaxed`} />
       </div>
 
       <div>
         <button
           type="submit"
+          disabled={pending}
           className="label-caps inline-flex min-h-14 items-center justify-center rounded-full border border-world-text/80 px-10 text-world-text transition-colors duration-500 hover:bg-world-text hover:text-world-bg max-sm:w-full"
         >
-          Request an appointment
+          {pending ? "Sending" : "Request an appointment"}
         </button>
         <p role="status" className="mt-5 max-w-md text-[0.9rem] leading-relaxed text-world-muted">
           {note ? (
-            "Appointment requests open soon. Your note has not been sent yet, so please keep a copy of it."
+            <span className={note.ok ? "text-world-text" : undefined}>{note.message}</span>
           ) : (
             <Link href="/legal/privacy" className="underline underline-offset-4">
               Read our privacy policy
@@ -97,6 +106,9 @@ export function ContactForm({ about }: { about?: string }) {
 
 /** The form with its subject taken from the link that led here (/contact?about=makeup). */
 export function ContactFormFromLink() {
-  const about = useSearchParams().get("about") ?? undefined;
-  return <ContactForm key={about} about={about} />;
+  const params = useSearchParams();
+  const about = params.get("about") ?? undefined;
+  // From a stylist's profile (Book …): the request names them.
+  const person = params.get("with")?.slice(0, 80) || undefined;
+  return <ContactForm key={`${about}|${person}`} about={about} person={person} />;
 }

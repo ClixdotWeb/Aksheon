@@ -1,0 +1,408 @@
+// The house's own data: the admin (/admin) writes it, and the storefront will read its products from it.
+// SQLite in development (data/aksheon.db, no setup); switch the provider to "postgresql" for production
+// (CLAUDE.md §8). Statuses are plain strings, listed in lib/admin/constants.ts, so the schema reads the
+// same on both. Money is whole rupees (INR), as everywhere in the house.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ── People who run the house ─────────────────────────────────────────────────
+
+model AdminUser {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         String        @default("STAFF") // OWNER | MANAGER | STAFF
+  /// Sections this person may open, as a JSON array of section ids. Empty: the role's defaults.
+  permissions  String        @default("[]")
+  active       Boolean       @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime      @default(now())
+  activity     ActivityLog[]
+}
+
+model ActivityLog {
+  id        String     @id @default(cuid())
+  adminId   String?
+  admin     AdminUser? @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  adminName String
+  action    String // e.g. "Updated product"
+  entity    String // e.g. "product"
+  entityId  String?
+  detail    String?
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+}
+
+// ── Catalogue ────────────────────────────────────────────────────────────────
+
+model Category {
+  id             String     @id @default(cuid())
+  name           String
+  slug           String     @unique
+  parentId       String?
+  parent         Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Category[] @relation("CategoryTree")
+  image          String?
+  description    String?
+  sortOrder      Int        @default(0)
+  visible        Boolean    @default(true)
+  seoTitle       String?
+  seoDescription String?
+  products       Product[]
+  createdAt      DateTime   @default(now())
+}
+
+model Product {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  name           String
+  description    String    @default("")
+  /// The house world it belongs to: couture | fit | earth | art | future
+  element        String
+  collection     String?
+  gender         String    @default("women") // women | men | unisex
+  categoryId     String?
+  category       Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  price          Int?
+  compareAtPrice Int?
+  costPrice      Int?
+  sku            String?   @unique
+  barcode        String?
+  status         String    @default("DRAFT") // ACTIVE | DRAFT | ARCHIVED
+  featured       Boolean   @default(false)
+  isNew          Boolean   @default(false)
+  madeToOrder    Boolean   @default(false)
+  leadTimeDays   Int?
+  fabric         String?
+  technique      String?
+  care           String?
+  weightGrams    Int?
+  lengthCm       Int?
+  widthCm        Int?
+  heightCm       Int?
+  seoTitle       String?
+  seoDescription String?
+  /// JSON array of strings
+  tags           String    @default("[]")
+  /// JSON array of { src, alt }, in display order (the first is the cover)
+  images         String    @default("[]")
+  /// JSON array of product ids
+  relatedIds     String    @default("[]")
+  /// The rest of the storefront's product (model stage, photographs by size, highlights …), as JSON
+  extra          String    @default("{}")
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  variants        Variant[]
+  stockMovements  StockMovement[]
+  restockRequests RestockRequest[]
+  orderItems      OrderItem[]
+
+  @@index([status])
+  @@index([element])
+}
+
+model Variant {
+  id        String          @id @default(cuid())
+  productId String
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size      String?
+  color     String?
+  material  String?
+  sku       String?         @unique
+  /// null: the product's price
+  price     Int?
+  stock     Int             @default(0)
+  sortOrder Int             @default(0)
+  movements StockMovement[]
+}
+
+model StockMovement {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId String?
+  variant   Variant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  change    Int
+  stockAfter Int
+  reason    String // RESTOCK | DAMAGE | RETURN | MANUAL | SALE
+  note      String?
+  adminName String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// "Notify me when back in stock"
+model RestockRequest {
+  id         String    @id @default(cuid())
+  productId  String
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size       String?
+  email      String
+  createdAt  DateTime  @default(now())
+  notifiedAt DateTime?
+}
+
+// ── Customers and their orders ───────────────────────────────────────────────
+
+model Customer {
+  id        String          @id @default(cuid())
+  name      String
+  email     String          @unique
+  phone     String?
+  status    String          @default("ACTIVE") // ACTIVE | BLOCKED
+  notes     String?
+  /// JSON array of addresses
+  addresses String          @default("[]")
+  /// JSON array of product slugs
+  wishlist  String          @default("[]")
+  createdAt DateTime        @default(now())
+  orders    Order[]
+  returns   ReturnRequest[]
+}
+
+model Order {
+  id               String          @id @default(cuid())
+  number           Int             @unique
+  customerId       String?
+  customer         Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  name             String
+  email            String
+  phone            String?
+  status           String          @default("PENDING") // PENDING | PAID | PROCESSING | SHIPPED | DELIVERED | CANCELLED | REFUNDED
+  paymentStatus    String          @default("PENDING") // PENDING | PAID | FAILED | REFUNDED | PARTIALLY_REFUNDED
+  fulfilmentStatus String          @default("UNFULFILLED") // UNFULFILLED | PACKED | SHIPPED | DELIVERED | RETURNED
+  paymentMethod    String          @default("RAZORPAY") // RAZORPAY | STRIPE | UPI | COD
+  subtotal         Int
+  shippingFee      Int             @default(0)
+  discount         Int             @default(0)
+  tax              Int             @default(0)
+  total            Int
+  refunded         Int             @default(0)
+  couponCode       String?
+  /// JSON address
+  shippingAddress  String          @default("{}")
+  billingAddress   String          @default("{}")
+  pincode          String?
+  state            String?
+  courier          String?
+  trackingNumber   String?
+  trackingStatus   String?
+  createdAt        DateTime        @default(now())
+  paidAt           DateTime?
+  shippedAt        DateTime?
+  deliveredAt      DateTime?
+  items            OrderItem[]
+  events           OrderEvent[]
+  payments         Payment[]
+  returns          ReturnRequest[]
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id        String          @id @default(cuid())
+  orderId   String
+  order     Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  image     String?
+  size      String?
+  color     String?
+  qty       Int
+  price     Int
+  /// Made to measure: { by: "self" | "atelier", unit, fit, cm: {…}, extra: {…}, fitting: { mode, city, day, time } } as JSON
+  custom    String?
+  /// Where the atelier is with a made-to-measure piece (lib/admin/constants CUSTOM_STAGES)
+  stage     String?
+  stageAt   DateTime?
+  returns   ReturnRequest[]
+}
+
+/// The order's timeline: status changes and internal notes.
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind      String // STATUS | NOTE | TRACKING | PAYMENT | REFUND
+  message   String
+  adminName String?
+  createdAt DateTime @default(now())
+}
+
+model Payment {
+  id           String      @id @default(cuid())
+  txnId        String      @unique
+  orderId      String
+  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  gateway      String // RAZORPAY | STRIPE | COD
+  method       String? // card, upi, netbanking, cash …
+  amount       Int
+  fee          Int         @default(0)
+  net          Int
+  status       String // SUCCESS | FAILED | PENDING | REFUNDED
+  /// Cash on delivery: whether the courier has handed it over
+  codCollected Boolean     @default(false)
+  settlementId String?
+  settlement   Settlement? @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+  createdAt    DateTime    @default(now())
+
+  @@index([createdAt])
+}
+
+model Settlement {
+  id        String    @id @default(cuid())
+  gateway   String
+  reference String
+  amount    Int
+  status    String // SETTLED | PENDING
+  settledAt DateTime
+  payments  Payment[]
+}
+
+model ReturnRequest {
+  id           String     @id @default(cuid())
+  code         String     @unique
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItemId  String?
+  orderItem    OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+  customerId   String?
+  customer     Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  type         String     @default("RETURN") // RETURN | EXCHANGE
+  reason       String
+  details      String?
+  /// JSON array of image paths
+  photos       String     @default("[]")
+  status       String     @default("REQUESTED") // REQUESTED | APPROVED | REJECTED | PICKED_UP | RECEIVED | REFUNDED | EXCHANGED
+  adminNote    String?
+  pickupDate   DateTime?
+  refundAmount Int?
+  refundMethod String? // ORIGINAL | STORE_CREDIT
+  restocked    Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+
+
+// ── Messages ─────────────────────────────────────────────────────────────────
+
+model Enquiry {
+  id            String   @id @default(cuid())
+  /// What it is about: custom-fit | styling | makeup | piece | order | other (the contact form's choice)
+  about         String   @default("other")
+  name          String
+  email         String
+  phone         String?
+  city          String?
+  /// YYYY-MM-DD, as asked
+  preferredDate String?
+  subject       String
+  message   String
+  status    String   @default("NEW") // NEW | READ | REPLIED | CLOSED
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model Subscriber {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  source       String? // footer, checkout …
+  unsubscribed Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+}
+
+/// A made-to-order piece wanted sooner than its usual time (the product page's "Request early order").
+model EarlyOrderRequest {
+  id        String   @id @default(cuid())
+  productId String?
+  slug      String
+  product   String
+  size      String
+  qty       Int      @default(1)
+  /// YYYY-MM-DD (India)
+  neededBy  String
+  name      String
+  phone     String
+  email     String
+  note      String?
+  status    String   @default("REQUESTED") // REQUESTED | ACCEPTED | DECLINED
+  reply     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+// ── Content, shipping, settings ──────────────────────────────────────────────
+
+model ContentEntry {
+  id        String    @id @default(cuid())
+  /// BANNER | SECTION | ANNOUNCEMENT | PAGE | POST | FOOTER_LINK | LOOKBOOK
+  kind      String
+  title     String
+  slug      String?
+  /// Markdown
+  body      String    @default("")
+  image     String?
+  link      String?
+  /// JSON: anything particular to the kind (a footer link's column …)
+  data      String    @default("{}")
+  status    String    @default("DRAFT") // DRAFT | PUBLISHED | SCHEDULED
+  publishAt DateTime?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([kind, slug])
+}
+
+model ShippingZone {
+  id         String  @id @default(cuid())
+  name       String
+  type       String // PINCODE | STATE | COUNTRY
+  /// Comma-separated pincodes (or prefixes such as 400*), states or country codes
+  regions    String
+  rateType   String // FLAT | WEIGHT | FREE_ABOVE
+  rate       Int     @default(0)
+  perKg      Int?
+  freeAbove  Int?
+  minDays    Int     @default(2)
+  maxDays    Int     @default(5)
+  codEnabled Boolean @default(true)
+  active     Boolean @default(true)
+  sortOrder  Int     @default(0)
+}
+
+model Setting {
+  key       String   @id
+  /// JSON
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  kind      String // ORDER | RETURN | STOCK | REVIEW | ENQUIRY
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+}

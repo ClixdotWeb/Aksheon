@@ -1,30 +1,25 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProfessional } from "@/lib/cms";
-import { formatINR } from "@/lib/format";
-import { PagePlaceholder } from "@/components/ui/PagePlaceholder";
+import { getAllProfessionals, getProfessional } from "@/lib/cms";
+import { ProfessionalProfile } from "@/components/booking/ProfessionalProfile";
 
-type Props = PageProps<"/beauty/artists/[slug]">;
+// Built ahead of time, and nothing without its slug: no placeholder to show first.
+export const instant = false;
 
-// Makeup artist profile — same model as stylists, type "makeup_artist" (CLAUDE.md §6.4).
-export default function ArtistPage({ params }: Props) {
-  return (
-    <Suspense fallback={<PagePlaceholder eyebrow="Beauty" title="Your artist" />}>
-      <ArtistProfile params={params} />
-    </Suspense>
-  );
+export async function generateStaticParams() {
+  const artists = (await getAllProfessionals()).filter((p) => p.type === "makeup_artist");
+  // Nothing to build yet: one placeholder address keeps the route valid until the first artist is added.
+  return artists.length ? artists.map((p) => ({ slug: p.slug })) : [{ slug: "_" }];
 }
 
-async function ArtistProfile({ params }: Pick<Props, "params">) {
-  const artist = await getProfessional("makeup_artist", (await params).slug);
-  if (!artist) notFound();
+export async function generateMetadata({ params }: PageProps<"/beauty/artists/[slug]">): Promise<Metadata> {
+  const p = await getProfessional("makeup_artist", (await params).slug);
+  return p ? { title: `${p.name}, ${p.specialisations.join(" & ")}`, description: p.intro.slice(0, 160) } : {};
+}
 
-  return (
-    <PagePlaceholder
-      eyebrow={artist.startingFee ? `From ${formatINR(artist.startingFee)}` : "Quotation-based pricing"}
-      title={artist.name}
-      intro={artist.intro}
-      sections={["Photograph", "Specialisation — bridal, HD/airbrush, editorial, party", "Portfolio", "Cities & packages", "Available dates", "Reviews", "Book this Artist"]}
-    />
-  );
+// Makeup artist profile: the same model and page as stylists, type "makeup_artist" (CLAUDE.md §6.4).
+export default async function ArtistPage({ params }: PageProps<"/beauty/artists/[slug]">) {
+  const person = await getProfessional("makeup_artist", (await params).slug);
+  if (!person) notFound();
+  return <ProfessionalProfile person={person} />;
 }

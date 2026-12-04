@@ -3,14 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { swarnamayuraProducts } from "@/lib/seed/swarnamayura";
-import { worldProducts } from "@/lib/seed/worlds";
+import { allProducts } from "@/lib/bag";
 import { houseVars, worlds } from "@/themes";
 import { matches } from "@/lib/search";
 import { formatINR } from "@/lib/format";
 import { CloseIcon, SearchIcon } from "@/components/ui/Icons";
 
-const ALL = [...swarnamayuraProducts, ...worldProducts];
 const SUGGESTIONS = ["Sarees", "Lehengas", "Gowns", "Jackets", "Silk", "Hand embroidery"];
 
 /**
@@ -38,7 +36,7 @@ export function SearchBar({ open, onClose }: { open: boolean; onClose: () => voi
   const results = useMemo(
     () =>
       term
-        ? ALL.filter((p) => matches(p, term, worlds[p.element].shortName)).slice(0, 6)
+        ? allProducts().filter((p) => matches(p, term, worlds[p.element].shortName)).slice(0, 6)
         : [],
     [term],
   );

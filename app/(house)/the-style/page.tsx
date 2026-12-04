@@ -1,4 +1,5 @@
-import { getProfessionals } from "@/lib/cms";
+import { getAllProfessionals } from "@/lib/cms";
+import { ProfessionalFeature } from "@/components/booking/ProfessionalProfile";
 import { EVENT_TYPES } from "@/lib/booking";
 import { Container, SectionHeading, TextLink } from "@/components/ui/Section";
 import { Reveal } from "@/components/motion/Reveal";
@@ -14,7 +15,7 @@ export const metadata = { title: "Styling & Makeup" };
 // AKSHEON: The Style — styling and makeup on one page (CLAUDE.md §6). World: house. An editorial
 // layout in two chapters, the second mirroring the first. Motion: rises (components/house/Editorial.tsx).
 export default async function StylingPage() {
-  const stylists = await getProfessionals("stylist");
+  const stylists = await getAllProfessionals();
   const occasions = EVENT_TYPES.map((e) => e.label.toLowerCase());
 
   return (
@@ -77,7 +78,17 @@ export default async function StylingPage() {
               { title: "Your edit", body: "Your looks, curated and ready to wear." },
             ]}
           />
-          {/* Until the first stylists are published (TODO: the directory, /the-style/stylists) */}
+          {/* The house's stylists, or a line until the first is published */}
+          {stylists.length > 0 && (
+            <div className="mt-24">
+              <SectionHeading eyebrow="The house's stylists" title={stylists.length === 1 ? "Meet Your Stylist" : "Meet Your Stylists"} />
+              <div className="mt-14 flex flex-col gap-24 md:mt-16">
+                {stylists.map((p, i) => (
+                  <ProfessionalFeature key={p.id} person={p} mirrored={i % 2 === 1} />
+                ))}
+              </div>
+            </div>
+          )}
           {stylists.length === 0 && (
             <Reveal className="mx-auto mt-24 flex max-w-2xl flex-col items-center gap-6 text-center">
               <p className="rv-rise font-display text-[1.7rem] font-light italic leading-snug text-world-text">

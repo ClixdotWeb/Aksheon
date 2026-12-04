@@ -9,6 +9,7 @@ import { measuresFor, measuresNeeded, toCm, writeMeasures, type Fit, type Measur
 import { SIZE_DEFAULTS } from "@/lib/made-to-measure";
 import { MadeToMeasureModal, type MeasureChoice } from "./MadeToMeasureModal";
 import { QtyStepper } from "./BagParts";
+import { EarlyOrder } from "./EarlyOrder";
 import { useSize } from "./SizeChoice";
 
 /**
@@ -130,7 +131,14 @@ export function PurchasePanel({ product }: { product: Product }) {
       </div>
 
       <div>
-        <p className="text-[0.9rem] text-world-muted">{product.availability ? product.availability : product.madeToOrder ? `Made to order: ready in about ${product.leadTimeDays} days` : "Ready to ship"}</p>
+        {/* Dispatch: easy to miss and important to know before buying, so it stands out */}
+        <p className="flex items-start gap-3 border-y border-world-text/20 py-3.5 text-[1rem] font-medium text-world-text">
+          <span aria-hidden className="mt-[0.6rem] size-1.5 shrink-0 rotate-45 bg-world-text" />
+          <span>
+            <span className="label-caps mr-2 text-[0.66rem] font-normal text-world-muted">Dispatch</span>
+            {product.availability ? product.availability : product.madeToOrder ? `Made to order: ready in about ${product.leadTimeDays} days` : "Ready to ship"}
+          </span>
+        </p>
         <div className="mt-4 flex flex-col gap-3">
           <button
             type="button"
@@ -148,6 +156,8 @@ export function PurchasePanel({ product }: { product: Product }) {
           </button>
         </div>
       </div>
+
+      <EarlyOrder product={product} qty={qty} />
     </div>
   );
 }

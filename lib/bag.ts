@@ -3,8 +3,6 @@
 import { useSyncExternalStore } from "react";
 import { isMeasures, type Measures } from "@/lib/measures";
 import type { Product } from "@/lib/types";
-import { swarnamayuraProducts } from "@/lib/seed/swarnamayura";
-import { worldProducts } from "@/lib/seed/worlds";
 
 /**
  * The bag and the wishlist, kept in the visitor's browser until the commerce platform is chosen
@@ -25,8 +23,23 @@ export const lineKey = (l: BagLine) => `${l.slug}|${l.size}|${l.measures ? JSON.
 export const CUSTOM_SIZE = "Custom size";
 export const MAX_QTY = 10;
 
-const catalogue = new Map<string, Product>([...swarnamayuraProducts, ...worldProducts].map((p) => [p.slug, p]));
+// The catalogue the bag looks pieces up in: given by the server on every page (CatalogueSync in the
+// root layout, from the house database), so a piece added or repriced in the admin is known here too.
+let catalogue = new Map<string, Product>();
+let catalogueList: Product[] = [];
 export const findProduct = (slug: string) => catalogue.get(slug);
+/** Every piece the shop shows, in its order (the search). */
+export const allProducts = () => catalogueList;
+export function registerCatalogue(list: Product[]) {
+  if (list === catalogueList) return;
+  catalogueList = list;
+  catalogue = new Map(list.map((p) => [p.slug, p]));
+  // A bag read before the catalogue arrived is read again against it.
+  if (loaded) {
+    read();
+    queueMicrotask(() => listeners.forEach((l) => l()));
+  }
+}
 
 type State = { bag: BagLine[]; wishlist: string[]; measures: Measures | null; open: boolean };
 const EMPTY: State = { bag: [], wishlist: [], measures: null, open: false };
@@ -105,6 +118,9 @@ export function setQty(line: BagLine, qty: number) {
     bag: state.bag.flatMap((l) => (lineKey(l) === lineKey(line) ? (qty < 1 ? [] : [{ ...l, qty: Math.min(MAX_QTY, qty) }]) : [l])),
   });
 }
+
+/** Empties the bag (once its order is placed). */
+export const clearBag = () => set({ bag: [] });
 
 /** Kept for the next piece; pieces already in the bag keep the measures they were added with. */
 export const saveMeasures = (measures: Measures) => set({ measures });

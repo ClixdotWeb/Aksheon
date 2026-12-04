@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { requireAdmin } from "@/lib/admin/auth";
+import { CONTENT_KINDS, CONTENT_STATUS, type ContentKind } from "@/lib/admin/constants";
+import { date, dateTime } from "@/lib/admin/format";
+import { ContentsIcon, PlusIcon } from "@/components/admin/icons";
+import { PageBody, PageHeader } from "@/components/admin/PageHeader";
+import { SortableList } from "@/components/admin/SortableList";
+import { Tabs } from "@/components/admin/Tabs";
+import { ButtonLink, Card, EmptyState, StatusBadge, Thumb } from "@/components/admin/ui";
+import { reorderContent } from "./actions";
+
+export const instant = false;
+export const metadata: Metadata = { title: "Contents" };
+
+const ORDERED: ContentKind[] = ["BANNER", "SECTION", "FOOTER_LINK", "LOOKBOOK"];
+const ABOUT: Record<ContentKind, string> = {
+  BANNER: "The large images at the top of the home page, in order.",
+  SECTION: "Editorial blocks on the home page: a title, a line and a link.",
+  ANNOUNCEMENT: "One short line above the navigation, on every page, while published.",
+  PAGE: "About, questions and the policies (privacy, terms, shipping and returns).",
+  POST: "Stories for the Journal.",
+  FOOTER_LINK: "The links in the footer's columns, in order.",
+  LOOKBOOK: "Photographs for the lookbook and Instagram strip.",
+};
+
+export default async function ContentsPage({ searchParams }: PageProps<"/admin/contents">) {
+  await requireAdmin("contents");
+  const sp = await searchParams;
+  const kind = (Object.keys(CONTENT_KINDS) as ContentKind[]).includes(sp.kind as ContentKind) ? (sp.kind as ContentKind) : "BANNER";
+  const [entries, counts] = await Promise.all([
+    db.contentEntry.findMany({ where: { kind }, orderBy: ORDERED.includes(kind) ? { sortOrder: "asc" } : { updatedAt: "desc" } }),
+    db.contentEntry.groupBy({ by: ["kind"], _count: true }),
+  ]);
+  const ordered = ORDERED.includes(kind);
+
+  const row = (e: (typeof entries)[number]) => (
+    <Link href={`/admin/contents/${e.id}`} className="flex items-center gap-3 px-1 py-3 hover:bg-world-text/[0.02]">
+      {e.image ? <Thumb src={e.image} size="size-12" /> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{e.title}</span>
+        <span className="block truncate text-[0.8rem] text-world-muted">
+          {kind === "PAGE" || kind === "POST" ? `/${kind === "POST" ? "journal/" : ""}${e.slug}` : (e.link ?? "No link")}
+          {" · "}
+          {e.status === "SCHEDULED" && e.publishAt ? `Publishes ${dateTime(e.publishAt)}` : `Updated ${date(e.updatedAt)}`}
+        </span>
+      </span>
+      <StatusBadge map={CONTENT_STATUS} value={e.status} />
+    </Link>
+  );
+
+  return (
+    <>
+      <PageHeader title="Contents" subtitle="The words and pictures of the storefront, without touching code." />
+      <PageBody className="flex flex-col gap-6">
+        <Tabs current={kind} tabs={(Object.entries(CONTENT_KINDS) as [ContentKind, string][]).map(([k, label]) => ({ id: k, label, href: `/admin/contents?kind=${k}`, count: counts.find((c) => c.kind === k)?._count }))} />
+        <Card
+          title={CONTENT_KINDS[kind]}
+          action={
+            !(kind === "ANNOUNCEMENT" && entries.length) && (
+              <ButtonLink href={`/admin/contents/new?kind=${kind}`} variant="primary" small>
+                <PlusIcon /> Add
+              </ButtonLink>
+            )
+          }
+          bodyClassName="px-4 py-2 md:px-5"
+        >
+          <p className="py-2 text-[0.86rem] text-world-muted">{ABOUT[kind]}{ordered && entries.length > 1 ? " Drag to reorder." : ""}</p>
+          {entries.length === 0 ? (
+            <EmptyState icon={<ContentsIcon />} title={`No ${CONTENT_KINDS[kind].toLowerCase()} yet`} body="Add the first, as a draft until it is ready." action={<ButtonLink href={`/admin/contents/new?kind=${kind}`} variant="primary">Add</ButtonLink>} />
+          ) : ordered ? (
+            <SortableList label={CONTENT_KINDS[kind]} save={reorderContent} items={entries.map((e) => ({ id: e.id, node: row(e) }))} />
+          ) : (
+            <ul>
+              {entries.map((e) => (
+                <li key={e.id} className="border-b border-world-text/6 last:border-0">
+                  {row(e)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </PageBody>
+    </>
+  );
+}

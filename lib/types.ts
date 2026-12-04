@@ -65,6 +65,20 @@ export type Product = {
   availability?: string;
   /** Words a search may use that appear nowhere else on the piece. */
   tags?: string[];
+  /** A line under the name, saying what the piece is made of (e.g. "Wide-leg pants & V-neck kimono top"). */
+  subtitle?: string;
+  /** The page's title for search engines and sharing, where it differs from the name. */
+  seoTitle?: string;
+  /** What sets the piece apart, each a short title and a sentence. */
+  highlights?: { title: string; body: string }[];
+  /** How the house would wear it. */
+  stylingTip?: string;
+  /**
+   * A made-to-order piece wanted sooner than its usual time. open: whether the atelier is taking such
+   * requests now (the house switches it off when it is full); soonestDays: the earliest it could dispatch.
+   * The atelier confirms each request before anything is charged.
+   */
+  earlyOrder?: { open: boolean; soonestDays: number };
   /** sizes: a photograph per size (size → path); choosing a size then shows its photograph. */
   images: { front?: Media; back?: Media; details?: Media[]; sizes?: Record<string, string> };
   /** Photographs of the piece worn in each size, several views each, on one fixed stage. Its page then follows the size. */
@@ -104,6 +118,11 @@ export type Professional = {
   startingFee: number | null;
   rating?: number;
   reviews: Review[];
+  /** Where they are from and work from, e.g. "Bhubaneswar, Odisha". */
+  basedIn?: string;
+  languages?: string[];
+  /** Notable work, a line each (e.g. "4 years in the Bollywood film industry"). */
+  highlights?: string[];
 };
 
 export type CityTier = 1 | 2 | 3;

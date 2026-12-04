@@ -3,6 +3,7 @@ import { ELEMENT_IDS } from "@/themes/types";
 import { themeToCssVars, worlds } from "@/themes";
 import { couture } from "@/themes/couture";
 import { Logo } from "./Logo";
+import { NewsletterForm } from "./NewsletterForm";
 
 const columns = [
   {
@@ -41,29 +42,7 @@ export function Footer() {
   return (
     <footer style={themeToCssVars(couture)} className="border-t border-world-border bg-house-jet text-house-white">
       <div className="mx-auto grid max-w-[1440px] gap-14 px-5 py-20 md:px-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,3fr)]">
-        {/* TODO: connect to the newsletter provider. */}
-        <form className="flex flex-col gap-5" aria-labelledby="join-title">
-          <h2 id="join-title" className="font-display text-4xl font-light leading-tight">
-            Join the House
-          </h2>
-          <p className="max-w-sm text-sm text-house-white/65">
-            First sight of new collections, private previews and appointments.
-          </p>
-          <div className="flex max-w-md border-b border-house-white/60">
-            <label htmlFor="footer-email" className="sr-only">
-              Email address
-            </label>
-            <input
-              id="footer-email"
-              type="email"
-              placeholder="Your email"
-              className="min-h-12 flex-1 bg-transparent text-base text-house-white outline-none placeholder:text-house-white/55"
-            />
-            <button type="submit" className="nav-link px-1">
-              Sign up
-            </button>
-          </div>
-        </form>
+        <NewsletterForm />
 
         <nav aria-label="Footer" className="grid grid-cols-2 gap-10 sm:grid-cols-4">
           {columns.map((col) => (

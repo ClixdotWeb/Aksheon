@@ -46,12 +46,19 @@ export function SalonHeading({ eyebrow, title, intro }: { eyebrow: string; title
 /** How it unfolds: numbered steps under a fine rule, as Custom Fit's "Made for one". */
 export function SalonSteps({ steps }: { steps: { title: string; body: string }[] }) {
   return (
-    <Reveal as="ol" threshold={0.1} className={`mt-16 grid gap-10 sm:grid-cols-2 ${steps.length === 5 ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
+    // Phones: one compact row a step (number beside it, a hairline between). From sm: the large columns.
+    <Reveal as="ol" threshold={0.1} className={`mt-10 grid sm:mt-16 sm:grid-cols-2 sm:gap-10 ${steps.length === 5 ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
       {steps.map((s, i) => (
-        <li key={s.title} className="rv-rise border-t border-world-text pt-6" style={{ ["--rv-delay" as string]: `${i * 110}ms` }}>
-          <span className="font-display text-5xl font-light text-world-accent">{String(i + 1).padStart(2, "0")}</span>
-          <h3 className="mt-3 font-display text-3xl font-light">{s.title}</h3>
-          <p className="mt-2 text-[0.9375rem] text-world-muted">{s.body}</p>
+        <li
+          key={s.title}
+          className="rv-rise grid grid-cols-[2.75rem_1fr] items-baseline gap-x-3 border-t border-world-text/20 py-5 last:border-b sm:block sm:border-world-text sm:py-0 sm:pt-6 sm:last:border-b-0"
+          style={{ ["--rv-delay" as string]: `${i * 110}ms` }}
+        >
+          <span className="font-display text-[1.75rem] font-light leading-none text-world-accent sm:text-5xl">{String(i + 1).padStart(2, "0")}</span>
+          <div>
+            <h3 className="font-display text-[1.45rem] font-light leading-tight sm:mt-3 sm:text-3xl">{s.title}</h3>
+            <p className="mt-1 text-[0.9rem] leading-relaxed text-world-muted sm:mt-2 sm:text-[0.9375rem]">{s.body}</p>
+          </div>
         </li>
       ))}
     </Reveal>

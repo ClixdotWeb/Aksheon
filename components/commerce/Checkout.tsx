@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { countOf, CUSTOM_SIZE, findProduct, lineKey, MAX_QTY, setQty, totalOf, useBag, type BagLine } from "@/lib/bag";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { clearBag, countOf, CUSTOM_SIZE, findProduct, lineKey, MAX_QTY, setQty, totalOf, useBag, type BagLine } from "@/lib/bag";
+import { placeOrder } from "@/app/(house)/actions";
 import { formatINR } from "@/lib/format";
 import { measuresFor, type Measures } from "@/lib/measures";
 import { Field } from "@/components/house/ContactForm";
@@ -34,8 +35,9 @@ function readBuyNow(params: URLSearchParams, saved: Measures | null): BagLine | 
  * Checkout, all on one page (CLAUDE.md §4): contact, delivery and payment down the left, the order
  * beside them, and the confirmation in the same place. Guests welcome.
  * Payment details are never asked for here: the provider's own screen takes them.
- * TODO: create the order server-side (prices and stock confirmed there, §11.6), then hand over to
- * Razorpay (INR) or Stripe. Until then nothing is charged or ordered, and the page says so.
+ * The order is created on the server (prices, sizes and stock confirmed there, §11.6) and goes to the
+ * house (Admin → Orders; made-to-measure pieces also to Custom orders). TODO: then hand over to
+ * Razorpay (INR) or Stripe; until then the house confirms payment with the customer.
  */
 export function Checkout() {
   const params = useSearchParams();
@@ -48,7 +50,9 @@ function CheckoutFor({ buyNow, bag }: { buyNow: BagLine | null; bag: BagLine[] }
   const [buyQty, setBuyQty] = useState(buyNow?.qty ?? 1);
   const [method, setMethod] = useState<string>("upi");
   const [typed, setTyped] = useState<Record<string, string>>({}); // kept, so the details can be changed
-  const [placed, setPlaced] = useState<{ name: string; email: string; address: string; lines: BagLine[] } | null>(null);
+  const [placed, setPlaced] = useState<{ number: string; name: string; email: string; address: string; lines: BagLine[] } | null>(null);
+  const [problem, setProblem] = useState("");
+  const [placing, start] = useTransition();
   const top = useRef<HTMLDivElement>(null);
 
   const lines = placed?.lines ?? (buyNow ? [{ ...buyNow, qty: buyQty }] : bag);
@@ -106,7 +110,8 @@ function CheckoutFor({ buyNow, bag }: { buyNow: BagLine | null; bag: BagLine[] }
             Thank you, <em>{placed.name.split(" ")[0]}</em>
           </h1>
           <p role="status" className="mt-8 max-w-[34rem] border-l-2 border-house-gold pl-5 leading-relaxed">
-            This is a preview of the confirmation. Payment is not open yet, so no order has been placed and nothing has been charged.
+            Your order <strong className="font-medium">{placed.number}</strong> is with the atelier.
+            {placed.lines.some((l) => l.size === CUSTOM_SIZE) && " Your measures go with it to the atelier, who will be in touch about your fitting."} Nothing has been charged yet: the house will write to you to complete payment.
           </p>
           <dl className="mt-10 max-w-[34rem]">
             {[
@@ -124,9 +129,7 @@ function CheckoutFor({ buyNow, bag }: { buyNow: BagLine | null; bag: BagLine[] }
             <Link href="/shop" className="label-caps inline-flex min-h-14 items-center rounded-full border border-world-text/80 px-10 transition-colors duration-500 hover:bg-world-text hover:text-world-bg">
               Continue shopping
             </Link>
-            <button type="button" onClick={() => setPlaced(null)} className="underline-link text-[0.72rem]">
-              Change the details
-            </button>
+
           </div>
         </div>
         {summary}
@@ -154,11 +157,34 @@ function CheckoutFor({ buyNow, bag }: { buyNow: BagLine | null; bag: BagLine[] }
             const f = new FormData(e.currentTarget);
             setTyped(Object.fromEntries([...f].map(([k, v]) => [k, String(v)])));
             const get = (k: string) => String(f.get(k) ?? "").trim();
-            setPlaced({
-              name: get("ck-name"),
-              email: get("ck-email"),
-              address: [get("ck-address"), get("ck-city"), get("ck-state"), get("ck-pincode")].filter(Boolean).join(", "),
-              lines,
+            const form = e.currentTarget;
+            const snapshot = lines;
+            setProblem("");
+            start(async () => {
+              const r = await placeOrder({
+                lines: snapshot,
+                email: get("ck-email"),
+                phone: get("ck-phone"),
+                name: get("ck-name"),
+                address: get("ck-address"),
+                city: get("ck-city"),
+                state: get("ck-state"),
+                pincode: get("ck-pincode"),
+                method,
+              });
+              if (!r.ok) {
+                setProblem(r.message);
+                if (r.field) form.querySelector<HTMLElement>(`[name="${r.field}"]`)?.focus();
+                return;
+              }
+              setPlaced({
+                number: String(r.data?.number ?? ""),
+                name: get("ck-name"),
+                email: get("ck-email"),
+                address: [get("ck-address"), get("ck-city"), get("ck-state"), get("ck-pincode")].filter(Boolean).join(", "),
+                lines: snapshot,
+              });
+              if (!buyNow) clearBag();
             });
           }}
         >
@@ -210,11 +236,16 @@ function CheckoutFor({ buyNow, bag }: { buyNow: BagLine | null; bag: BagLine[] }
           <div>
             <button
               type="submit"
-              disabled={total === null}
+              disabled={total === null || placing}
               className="label-caps min-h-14 w-full border border-world-text bg-world-text text-world-bg transition-colors duration-500 enabled:hover:bg-transparent enabled:hover:text-world-text disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {total === null ? "Price to be confirmed" : `Place order · ${formatINR(total)}`}
+              {total === null ? "Price to be confirmed" : placing ? "Placing your order" : `Place order · ${formatINR(total)}`}
             </button>
+            {problem && (
+              <p role="alert" className="mt-4 text-[0.92rem] text-world-text">
+                {problem}
+              </p>
+            )}
             {total === null && <p className="mt-4 text-[0.9rem] text-world-muted">A piece in this order has no price yet, so it cannot be ordered.</p>}
             <p className="mt-5 text-[0.86rem] text-world-muted">
               By placing an order you agree to the{" "}

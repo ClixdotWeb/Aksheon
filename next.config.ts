@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
     browserToTerminal: false,
   },
   partialPrefetching: true,
+  // The house database's driver is native code: loaded by Node as it is, never bundled.
+  serverExternalPackages: ["@libsql/client", "libsql", "@prisma/adapter-libsql"],
+  // Admin uploads (product photographs, banners) arrive through server actions.
+  experimental: {
+    serverActions: { bodySizeLimit: "12mb" },
+  },
   // AVIF first, WebP after (CLAUDE.md §10). 90: the model stage keeps the weave of the silk sharp.
   images: {
     formats: ["image/avif", "image/webp"],

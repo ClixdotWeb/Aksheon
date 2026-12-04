@@ -1,30 +1,23 @@
-import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getProfessional } from "@/lib/cms";
-import { formatINR } from "@/lib/format";
-import { PagePlaceholder } from "@/components/ui/PagePlaceholder";
+import { getAllProfessionals, getProfessional } from "@/lib/cms";
+import { ProfessionalProfile } from "@/components/booking/ProfessionalProfile";
 
-type Props = PageProps<"/the-style/stylists/[slug]">;
+// Built ahead of time, and nothing without its slug: no placeholder to show first.
+export const instant = false;
 
-// Stylist profile (CLAUDE.md §6.3). Streams: profiles and live availability come from the CMS/booking service.
-export default function StylistPage({ params }: Props) {
-  return (
-    <Suspense fallback={<PagePlaceholder eyebrow="The Style" title="Your stylist" />}>
-      <StylistProfile params={params} />
-    </Suspense>
-  );
+export async function generateStaticParams() {
+  return (await getAllProfessionals()).filter((p) => p.type === "stylist").map((p) => ({ slug: p.slug }));
 }
 
-async function StylistProfile({ params }: Pick<Props, "params">) {
-  const stylist = await getProfessional("stylist", (await params).slug);
-  if (!stylist) notFound();
+export async function generateMetadata({ params }: PageProps<"/the-style/stylists/[slug]">): Promise<Metadata> {
+  const p = await getProfessional("stylist", (await params).slug);
+  return p ? { title: `${p.name}, ${p.specialisations.join(" & ")}`, description: p.intro.slice(0, 160) } : {};
+}
 
-  return (
-    <PagePlaceholder
-      eyebrow={stylist.startingFee ? `From ${formatINR(stylist.startingFee)}` : "Quotation-based pricing"}
-      title={stylist.name}
-      intro={stylist.intro}
-      sections={["Photograph", "Specialisation & experience", "Portfolio", "Cities served", "Available dates", "Reviews", "Book this Stylist"]}
-    />
-  );
+// Stylist profile (CLAUDE.md §6.3). World: house.
+export default async function StylistPage({ params }: PageProps<"/the-style/stylists/[slug]">) {
+  const person = await getProfessional("stylist", (await params).slug);
+  if (!person) notFound();
+  return <ProfessionalProfile person={person} />;
 }

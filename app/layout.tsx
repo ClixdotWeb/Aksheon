@@ -3,6 +3,8 @@ import { Cormorant_Garamond, Jost, Oswald, Parisienne } from "next/font/google";
 import "./globals.css";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { TextReveal } from "@/components/motion/TextReveal";
+import { CatalogueSync } from "@/components/commerce/CatalogueSync";
+import { loadCatalogue } from "@/lib/commerce/catalogue";
 
 // House typography — CLAUDE.md §2.5. next/font self-hosts these at build time.
 const cormorant = Cormorant_Garamond({
@@ -43,7 +45,8 @@ export const metadata: Metadata = {
     "The luxury fashion house of Akshat Nair. Couture, ready-to-wear, bespoke, and private styling.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const catalogue = await loadCatalogue();
   return (
     <html
       lang="en"
@@ -62,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full">
+        <CatalogueSync products={catalogue} />
         <SmoothScroll />
         <TextReveal />
         {children}

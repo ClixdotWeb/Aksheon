@@ -42,3 +42,14 @@ next-env.d.ts
 
 # Reference screenshots of other sites (replica recon) - never committed or shipped
 /replica/screens/
+
+# early order requests (customer contact details, written in development)
+/data/early-order-requests.jsonl
+
+# the house database (development) and its generated client
+/data/*.db
+/data/*.db-journal
+/lib/generated/
+# admin uploads (development)
+/data/uploads/
+!.env.example
