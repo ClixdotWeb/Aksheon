@@ -1,7 +1,12 @@
 node_modules
 .next
 .git
-data
+# data/: keep the fitting room's frame files (data/*.json); leave out the local databases, their
+# backups, uploads and early-order requests (private, and the server keeps its own in /app/data)
+data/*.db
+data/*.db-journal
+data/uploads
+data/*.jsonl
 .env
 .env.*
 !.env.example

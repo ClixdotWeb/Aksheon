@@ -17,7 +17,10 @@ import { swarnamayuraProducts } from "../lib/seed/swarnamayura";
 import { redBanarasiSaree, worldProducts } from "../lib/seed/worlds";
 import type { Product } from "../lib/types";
 
-process.loadEnvFile?.(".env");
+// On a server there is no .env (its settings come from the environment): carry on without one.
+try {
+  process.loadEnvFile?.(".env");
+} catch {}
 const db = new PrismaClient({ adapter: new PrismaLibSql({ url: process.env.DATABASE_URL ?? "file:./data/aksheon.db" }) });
 const DEMO = process.argv.includes("--demo");
 
