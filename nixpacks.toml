@@ -1,0 +1,3 @@
+# For a Nixpacks build: Prisma needs Node 22.12+ (Nixpacks' "22" is 22.11). The Dockerfile is preferred.
+[variables]
+NIXPACKS_NODE_VERSION = "24"
