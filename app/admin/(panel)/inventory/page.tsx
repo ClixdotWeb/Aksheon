@@ -14,7 +14,7 @@ import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { StockCell } from "@/components/admin/StockCell";
 import { TableToolbar } from "@/components/admin/TableToolbar";
 import { Tabs } from "@/components/admin/Tabs";
-import { Badge, Card, EmptyState, StatCard, Thumb } from "@/components/admin/ui";
+import { Badge, Card, EmptyState, StatCard, StatGroup, Thumb } from "@/components/admin/ui";
 import { adjustStock, markNotified, saveThreshold } from "./actions";
 
 export const instant = false;
@@ -39,12 +39,12 @@ export default async function InventoryPage({ searchParams }: PageProps<"/admin/
     <>
       <PageHeader title="Inventory" subtitle="Stock size by size: what is on the shelf, what is running low, and why it changed." />
       <PageBody className="flex flex-col gap-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Out of stock" value={out} note="Sizes at 0" href="/admin/inventory?state=SOLD_OUT" tone={out ? "bad" : undefined} />
-          <StatCard label="Low stock" value={lowCount} note={`${low} or fewer left`} href="/admin/inventory?state=LOW" tone={lowCount ? "gold" : undefined} />
-          <StatCard label="Units on the shelf" value={units.toLocaleString("en-IN")} note={`Worth ${money(worth)} at cost`} />
-          <StatCard label="Waiting for stock" value={waiting} note="Asked to be told" href="/admin/inventory?tab=requests" />
-        </div>
+        <StatGroup className="grid-cols-2 xl:grid-cols-4">
+          <StatCard plain label="Out of stock" value={out} note="Sizes at 0" href="/admin/inventory?state=SOLD_OUT" tone={out ? "bad" : undefined} />
+          <StatCard plain label="Low stock" value={lowCount} note={`${low} or fewer left`} href="/admin/inventory?state=LOW" tone={lowCount ? "gold" : undefined} />
+          <StatCard plain label="Units on the shelf" value={units.toLocaleString("en-IN")} note={`Worth ${money(worth)} at cost`} />
+          <StatCard plain label="Waiting for stock" value={waiting} note="Asked to be told" href="/admin/inventory?tab=requests" />
+        </StatGroup>
         <Tabs
           current={tab}
           tabs={[

@@ -84,7 +84,7 @@ export function ContentForm({ values, action }: { values: ContentValues; action:
             </div>
           </Card>
         )}
-        <div className="sticky bottom-4 z-10 rounded-2xl border border-world-text/10 bg-world-bg/95 p-3 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.4)] backdrop-blur">
+        <div className="sticky bottom-4 z-10 rounded-[14px] border border-(--admin-line) bg-house-white/95 p-3 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.4)] backdrop-blur">
           <SubmitButton className="w-full">{values.id ? "Save" : "Create"}</SubmitButton>
         </div>
       </div>

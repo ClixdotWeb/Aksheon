@@ -31,7 +31,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
     <>
       <PageHeader title="Settings" subtitle="How the house runs: its details, payments, messages, and who may look after it." />
       <PageBody className="flex flex-col gap-6">
-        {maintenance.enabled && <p className="rounded-2xl border border-house-gold/50 bg-house-gold/10 px-5 py-3 text-[0.9rem]">Maintenance mode is on: visitors see the maintenance message.</p>}
+        {maintenance.enabled && <p className="rounded-[12px] border border-house-gold/40 bg-house-gold/10 px-5 py-3 text-[0.9rem]">Maintenance mode is on: visitors see the maintenance message.</p>}
         <Tabs current={tab} tabs={(Object.entries(TABS) as [Tab, string][]).map(([id, label]) => ({ id, label, href: `/admin/settings?tab=${id}` }))} />
         <div className="max-w-4xl">
           {tab === "store" && <Store />}
@@ -97,12 +97,12 @@ async function Tax() {
         </FieldGrid>
         <Toggle label="Prices include GST" name="pricesIncludeTax" defaultChecked={t.pricesIncludeTax} hint="As the house shows them: “Inclusive of all taxes”." />
         <div>
-          <p className="label-caps mb-2 text-[0.6rem] text-world-muted">GST rates</p>
+          <p className="mb-2 text-[0.7rem] font-medium uppercase tracking-[0.1em] text-world-muted">GST rates</p>
           <div className="flex flex-col gap-2">
             {rows.map((r, i) => (
               <div key={i} className="grid grid-cols-[1fr_7rem] gap-2">
-                <input name="rateName" defaultValue={r.name} placeholder="e.g. Apparel above ₹ 2,500" aria-label="Rate name" className="min-h-11 rounded-xl border border-world-text/15 bg-house-white/70 px-3.5 text-[0.92rem] outline-none focus:border-world-text" />
-                <input name="rateValue" defaultValue={r.name ? String(r.rate) : ""} placeholder="%" inputMode="decimal" aria-label="Rate in percent" className="min-h-11 rounded-xl border border-world-text/15 bg-house-white/70 px-3.5 text-[0.92rem] outline-none focus:border-world-text" />
+                <input name="rateName" defaultValue={r.name} placeholder="e.g. Apparel above ₹ 2,500" aria-label="Rate name" className="min-h-10 rounded-[10px] border border-world-text/[0.14] bg-house-white px-3.5 text-[0.9rem] outline-none focus:border-house-gold-deep" />
+                <input name="rateValue" defaultValue={r.name ? String(r.rate) : ""} placeholder="%" inputMode="decimal" aria-label="Rate in percent" className="min-h-10 rounded-[10px] border border-world-text/[0.14] bg-house-white px-3.5 text-[0.9rem] outline-none focus:border-house-gold-deep" />
               </div>
             ))}
           </div>
@@ -268,7 +268,7 @@ async function Users({ edit, me, myRole }: { edit: string; me: string; myRole: R
               <Input label={u ? "New password (optional)" : "First password"} name="password" type="password" autoComplete="new-password" hint="At least 10 characters, with letters and a number." />
             </FieldGrid>
             <div>
-              <p className="label-caps mb-1 text-[0.6rem] text-world-muted">Sections they may open</p>
+              <p className="mb-1 text-[0.7rem] font-medium uppercase tracking-[0.1em] text-world-muted">Sections they may open</p>
               <p className="mb-2 text-[0.8rem] text-world-muted">Tick none to use the role&rsquo;s own (Manager: all but Settings; Staff: {ROLE_SECTIONS.STAFF.length} day-to-day sections). Not used for Owners.</p>
               <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
                 {SECTIONS.map((s) => (

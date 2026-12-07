@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getAdmin } from "@/lib/admin/auth";
 import { ago } from "@/lib/admin/format";
 import { markNotificationsRead } from "@/app/admin/actions";
-import { ExternalIcon, PlusIcon, SettingsIcon } from "./icons";
+import { ExternalIcon, PlusIcon } from "./icons";
 import { HelpButton, MenuButton, NotificationsBell } from "./Shell";
 import { buttonClass } from "./ui";
 
@@ -18,24 +18,24 @@ export async function PageHeader({ title, subtitle, back, actions }: { title: st
 
   return (
     <>
-      <header className="sticky top-0 z-30 print:static print:[&_button]:hidden print:[&_a.rounded-full]:hidden border-b border-world-text/8 bg-world-bg/92 backdrop-blur-md">
-        <div className="flex min-h-[4.75rem] items-center gap-3 px-4 md:px-8">
+      <header className="sticky top-0 z-30 print:static print:[&_button]:hidden print:[&_a]:hidden border-b border-(--admin-line) bg-(--admin-canvas)/85 backdrop-blur-md">
+        <div className="flex min-h-[4.5rem] items-center gap-3 px-4 md:px-8">
           <MenuButton />
           <div className="min-w-0 flex-1">
             {back && (
-              <Link href={back.href} className="label-caps text-[0.56rem] text-world-muted hover:text-world-text">
-                ← {back.label}
+              <Link href={back.href} className="inline-flex items-center gap-1 text-[0.76rem] font-medium text-world-muted transition-colors hover:text-world-text">
+                <span aria-hidden>‹</span> {back.label}
               </Link>
             )}
-            <h1 className="truncate font-display text-[1.7rem] font-light leading-tight text-world-text md:text-[1.95rem]">{title}</h1>
-            {subtitle && <p className="hidden truncate text-[0.86rem] text-world-muted sm:block">{subtitle}</p>}
+            <h1 className="truncate font-display text-[1.65rem] font-light leading-[1.15] text-world-text md:text-[1.85rem]">{title}</h1>
+            {subtitle && <p className="hidden truncate text-[0.82rem] text-world-muted sm:block">{subtitle}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-1 md:gap-2">
             {/* Phones keep the title: the two buttons wait for room (a wrapper hides them, as a button's own display would win) */}
             {can("products") && (
               <span className="hidden sm:block">
                 <Link href="/admin/products/new" className={buttonClass("primary")}>
-                  <PlusIcon className="text-[0.9rem]" /> Add product
+                  <PlusIcon className="text-[0.95rem]" /> Add product
                 </Link>
               </span>
             )}
@@ -44,6 +44,7 @@ export async function PageHeader({ title, subtitle, back, actions }: { title: st
                 View site <ExternalIcon className="text-[0.85rem]" />
               </a>
             </span>
+            <span aria-hidden className="mx-1 hidden h-6 w-px bg-(--admin-line) sm:block" />
             <NotificationsBell
               unread={unread}
               markAllRead={markNotificationsRead}
@@ -52,20 +53,15 @@ export async function PageHeader({ title, subtitle, back, actions }: { title: st
             <span className="hidden sm:block">
               <HelpButton />
             </span>
-            {can("settings") && (
-              <Link href="/admin/settings" aria-label="Settings" className="flex size-10 items-center justify-center rounded-full text-world-text transition-colors hover:bg-world-text/6">
-                <SettingsIcon className="text-[1.2rem]" />
-              </Link>
-            )}
           </div>
         </div>
       </header>
-      {actions && <div className="flex flex-wrap items-center justify-end gap-2 px-4 pt-5 md:px-8">{actions}</div>}
+      {actions && <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-center justify-end gap-2 px-4 pt-5 md:px-8">{actions}</div>}
     </>
   );
 }
 
 /** The page's body: padded the same on every page. */
 export function PageBody({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`px-4 py-6 md:px-8 md:py-8 ${className}`}>{children}</div>;
+  return <div className={`mx-auto w-full max-w-[1500px] px-4 py-6 md:px-8 md:py-8 ${className}`}>{children}</div>;
 }

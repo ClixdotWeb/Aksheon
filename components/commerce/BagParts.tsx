@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { Media } from "@/components/ui/Media";
 import { HeartIcon } from "@/components/ui/Icons";
-import { findProduct, MAX_QTY, toggleWish, useBag, type BagLine } from "@/lib/bag";
+import { findProduct, linePrice, MAX_QTY, toggleWish, useBag, type BagLine } from "@/lib/bag";
+import { describePicked } from "@/lib/personalise";
 import { formatINR } from "@/lib/format";
 import { writeMeasures } from "@/lib/measures";
 
@@ -29,6 +30,7 @@ export function QtyStepper({ qty, onChange, label, min = 1 }: { qty: number; onC
 export function BagItem({ line, onQty, onRemove, onNavigate }: { line: BagLine; onQty?: (qty: number) => void; onRemove?: () => void; onNavigate?: () => void }) {
   const product = findProduct(line.slug);
   if (!product) return null;
+  const unit = linePrice(line);
   const photo = product.images.sizes?.[line.size] ?? (product.modelStage?.sizes[line.size] ?? product.modelStage?.sizes[product.modelStage.defaultSize])?.[0]?.src; // the front
   return (
     <li className="flex gap-5 border-b border-current/15 py-6">
@@ -48,9 +50,14 @@ export function BagItem({ line, onQty, onRemove, onNavigate }: { line: BagLine; 
           {!onQty && line.qty > 1 && ` · ${line.qty}`}
         </p>
         {line.measures && <p className="mt-1 text-[0.8rem] leading-relaxed opacity-70">{writeMeasures(line.measures, product.gender)}</p>}
+        {describePicked(product, line.options).map((c) => (
+          <p key={c.name} className="mt-0.5 text-[0.8rem] leading-relaxed opacity-70">
+            {c.name}: {c.value}
+          </p>
+        ))}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
           {onQty ? <QtyStepper qty={line.qty} onChange={onQty} label={product.name} /> : <span />}
-          <span className="text-[0.95rem] tabular-nums">{formatINR(product.price === null ? null : product.price * line.qty)}</span>
+          <span className="text-[0.95rem] tabular-nums">{formatINR(unit === null ? null : unit * line.qty)}</span>
         </div>
         {onRemove && (
           <button type="button" onClick={onRemove} aria-label={`Remove ${product.name}`} className="mt-2 min-h-9 self-start text-[0.8rem] underline underline-offset-4 opacity-70 hover:opacity-100">

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import type { ActionResult } from "@/lib/admin/result";
 import { toast } from "./toast";
+import { DateField } from "./DateField";
 import { buttonClass, type ButtonVariant } from "./ui";
 
 // Forms for the admin. Every save goes through ActionForm: it sends the form to a server action,
@@ -178,14 +179,14 @@ export function ConfirmDialog({
         onCancel();
       }}
       onClick={(e) => e.target === ref.current && onCancel()}
-      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-world-text/10 bg-world-bg p-0 text-world-text shadow-[0_30px_80px_-30px_rgba(0,0,0,0.55)] backdrop:bg-house-black/45 backdrop:backdrop-blur-[2px]"
+      className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-(--admin-line) bg-house-white p-0 text-world-text shadow-[0_30px_80px_-30px_rgba(0,0,0,0.55)] backdrop:bg-house-black/45 backdrop:backdrop-blur-[2px]"
     >
       <div className="p-6">
         <p id={`${id}-t`} className="font-display text-[1.5rem] font-light leading-snug">
           {title}
         </p>
         {body && <p className="mt-2 text-[0.92rem] leading-relaxed text-world-muted">{body}</p>}
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="-mx-6 -mb-6 mt-6 flex justify-end gap-2 rounded-b-2xl border-t border-(--admin-line) bg-(--admin-canvas)/60 px-6 py-4">
           <button type="button" onClick={onCancel} className={buttonClass("ghost")}>
             Cancel
           </button>
@@ -201,13 +202,13 @@ export function ConfirmDialog({
 // ── Fields ──────────────────────────────────────────────────────────────────
 
 export const inputClass =
-  "min-h-11 w-full rounded-xl border border-world-text/15 bg-house-white/70 px-3.5 text-[0.92rem] text-world-text outline-none transition-colors duration-300 placeholder:text-world-muted/70 focus:border-world-text aria-[invalid=true]:border-house-oxblood disabled:opacity-60";
+  "min-h-10 w-full rounded-[10px] border border-world-text/[0.14] bg-house-white px-3.5 text-[0.9rem] text-world-text shadow-[0_1px_1px_rgba(22,18,14,0.03)] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-world-muted/60 hover:border-world-text/25 focus:border-house-gold-deep focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--house-gold)_24%,transparent)] aria-[invalid=true]:border-house-oxblood disabled:opacity-60";
 
 export function Field({ label, name, hint, children, className = "" }: { label: string; name: string; hint?: string; children: React.ReactNode; className?: string }) {
   const error = useContext(Errors)[name];
   return (
     <div className={className}>
-      <label htmlFor={`f-${name}`} className="label-caps mb-2 block text-[0.6rem] text-world-muted">
+      <label htmlFor={`f-${name}`} className="mb-1.5 block text-[0.8rem] font-medium text-world-text/80">
         {label}
       </label>
       {children}
@@ -229,6 +230,12 @@ const useFieldProps = (name: string) => {
 
 export function Input({ label, name, hint, className, ...props }: { label: string; name: string; hint?: string; className?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   const p = useFieldProps(name);
+  if (props.type === "date")
+    return (
+      <Field label={label} name={name} hint={hint} className={className}>
+        <DateField id={p.id} name={name} label={label} defaultValue={String(props.defaultValue ?? "")} invalid={p["aria-invalid"]} />
+      </Field>
+    );
   return (
     <Field label={label} name={name} hint={hint} className={className}>
       <input {...p} {...props} className={inputClass} />
@@ -275,13 +282,13 @@ export function Toggle({ label, name, defaultChecked, hint, onChange }: { label:
   return (
     <label className="flex cursor-pointer items-start justify-between gap-4 py-1">
       <span>
-        <span className="block text-[0.92rem] text-world-text">{label}</span>
+        <span className="block text-[0.9rem] font-medium text-world-text">{label}</span>
         {hint && <span className="mt-0.5 block text-[0.8rem] text-world-muted">{hint}</span>}
       </span>
       <span className="relative mt-0.5 inline-flex shrink-0">
         <input type="checkbox" name={name} defaultChecked={defaultChecked} onChange={(e) => onChange?.(e.target.checked)} className="peer sr-only" />
-        <span className="h-6 w-11 rounded-full bg-world-text/18 transition-colors duration-300 peer-checked:bg-world-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-world-accent" />
-        <span className="absolute left-0.5 top-0.5 size-5 rounded-full bg-house-white shadow transition-transform duration-300 peer-checked:translate-x-5" />
+        <span className="h-5 w-9 rounded-full bg-world-text/15 transition-colors duration-200 peer-checked:bg-house-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-house-gold-deep" />
+        <span className="absolute left-0.5 top-0.5 size-4 rounded-full bg-house-white shadow-[0_1px_3px_rgba(0,0,0,0.25)] transition-transform duration-200 peer-checked:translate-x-4" />
       </span>
     </label>
   );
@@ -290,7 +297,7 @@ export function Toggle({ label, name, defaultChecked, hint, onChange }: { label:
 export function Checkbox({ label, name, value, defaultChecked }: { label: string; name: string; value?: string; defaultChecked?: boolean }) {
   return (
     <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-[0.9rem] text-world-text">
-      <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className="size-4 accent-[var(--world-text)]" />
+      <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className="size-4 rounded accent-[var(--house-ink)]" />
       {label}
     </label>
   );

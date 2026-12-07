@@ -4,7 +4,7 @@
 export const SECTIONS = [
   { id: "dashboard", label: "Dashboard", href: "/admin" },
   { id: "orders", label: "Orders", href: "/admin/orders" },
-  { id: "custom", label: "Custom orders", href: "/admin/custom" },
+  { id: "custom", label: "Customization", href: "/admin/custom" },
   { id: "payments", label: "Payments", href: "/admin/payments" },
   { id: "returns", label: "Returns", href: "/admin/returns" },
   { id: "products", label: "Products", href: "/admin/products" },
@@ -13,6 +13,7 @@ export const SECTIONS = [
   { id: "inventory", label: "Inventory", href: "/admin/inventory" },
   { id: "shipping", label: "Shipping", href: "/admin/shipping" },
   { id: "customers", label: "Customers", href: "/admin/customers" },
+  { id: "marketing", label: "Marketing", href: "/admin/marketing" },
   { id: "reports", label: "Reports", href: "/admin/reports" },
   { id: "enquiries", label: "Enquiries", href: "/admin/enquiries" },
   { id: "settings", label: "Settings", href: "/admin/settings" },
@@ -89,18 +90,41 @@ export const PRODUCT_STATUS = {
 } satisfies Statuses;
 
 /** Made to measure: the atelier's stages for each piece, in order (CLAUDE.md §4.5). */
+/** The atelier's board, left to right. */
 export const CUSTOM_STAGES = {
-  RECEIVED: { label: "Measures received", tone: "gold" },
-  DESIGN_APPROVED: { label: "Design approved", tone: "ink" },
-  FABRIC_SOURCED: { label: "Fabric sourced", tone: "ink" },
-  EMBROIDERY: { label: "Embroidery", tone: "ink" },
+  RECEIVED: { label: "Received", tone: "gold" },
+  DESIGN_REVIEW: { label: "Design review", tone: "ink" },
+  CUTTING: { label: "Cutting", tone: "ink" },
   STITCHING: { label: "Stitching", tone: "ink" },
-  QUALITY_CHECK: { label: "Quality check", tone: "ink" },
-  DISPATCHED: { label: "Dispatched", tone: "good" },
+  QC: { label: "QC", tone: "ink" },
+  SHIPPED: { label: "Shipped", tone: "good" },
 } satisfies Statuses;
+
+/** The kinds of option in the Customization library, in the order a client meets them. */
+export const OPTION_TYPES = {
+  FABRIC: { label: "Fabric", plural: "Fabrics" },
+  COLOR: { label: "Colour", plural: "Colours" },
+  PRINT: { label: "Print", plural: "Prints" },
+  FIT: { label: "Fit", plural: "Fits" },
+  NECKLINE: { label: "Neckline", plural: "Necklines" },
+  SLEEVE: { label: "Sleeve", plural: "Sleeves" },
+  EMBROIDERY: { label: "Embroidery", plural: "Embroidery" },
+  MONOGRAM: { label: "Monogram", plural: "Monograms" },
+  ADDON: { label: "Add-on", plural: "Add-ons" },
+} as const;
+export type OptionType = keyof typeof OPTION_TYPES;
+
+export const MATERIAL_KINDS = { FABRIC: "Fabric", BUTTON: "Buttons", THREAD: "Thread", TRIM: "Trims", OTHER: "Other" } as const;
+export const ALTERATION_STATUS = {
+  OPEN: { label: "To do", tone: "gold" },
+  IN_WORK: { label: "In work", tone: "ink" },
+  DONE: { label: "Done", tone: "good" },
+} satisfies Statuses;
+/** What a quality check looks at before a piece may ship. */
+export const QC_CHECKS = { stitching: "Stitching", measurements: "Measurements", colour: "Colour match", finishing: "Finishing" } as const;
 export type CustomStage = keyof typeof CUSTOM_STAGES;
 /** Custom pieces the atelier has yet to begin (paid or cash on delivery, not cancelled). */
-export const CUSTOM_WAITING = { custom: { not: null }, stage: "RECEIVED", order: { status: { notIn: ["CANCELLED", "REFUNDED"] } } };
+export const CUSTOM_WAITING = { stage: "RECEIVED", order: { status: { notIn: ["CANCELLED", "REFUNDED"] } } };
 
 export const EARLY_STATUS = {
   REQUESTED: { label: "To answer", tone: "gold" },
@@ -147,4 +171,4 @@ export const ELEMENTS = { couture: "The Couture", fit: "The Fit", earth: "The Ea
 export const COURIERS = ["Shiprocket", "Delhivery", "Blue Dart", "DTDC", "India Post", "DHL Express"] as const;
 
 /** Orders paid but not yet on their way. */
-export const TO_SHIP = { paymentStatus: "PAID", fulfilmentStatus: { in: ["UNFULFILLED", "PACKED"] }, status: { notIn: ["CANCELLED", "REFUNDED"] } };
+export const TO_SHIP = { fulfilmentStatus: { in: ["UNFULFILLED", "PACKED"] }, status: { notIn: ["CANCELLED", "REFUNDED"] }, AND: [{ OR: [{ paymentStatus: "PAID" }, { paymentMethod: "COD", paymentStatus: "PENDING" }] }] };

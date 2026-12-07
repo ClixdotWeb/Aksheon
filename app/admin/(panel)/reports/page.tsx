@@ -52,23 +52,23 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
 
         {show("sales") && (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-(--admin-line) bg-(--admin-line) shadow-[0_1px_2px_rgba(22,18,14,0.04),0_10px_28px_-16px_rgba(22,18,14,0.12)] xl:grid-cols-4">
               {[
                 ["Revenue", money(rep.now.revenue), change(rep.now.revenue, rep.before.revenue)],
                 ["Paid orders", count(rep.now.orders), change(rep.now.orders, rep.before.orders)],
                 ["Average order", money(rep.now.aov), change(rep.now.aov, rep.before.aov)],
                 ["Discounts given", money(rep.now.discount), change(rep.now.discount, rep.before.discount)],
               ].map(([l, v, c]) => (
-                <div key={l as string} className="rounded-2xl border border-world-text/10 bg-house-white/55 p-5">
-                  <p className="label-caps text-[0.6rem] text-world-muted">{l}</p>
-                  <p className="mt-3 font-display text-[2rem] font-light leading-none">{v}</p>
+                <div key={l as string} className="bg-house-white p-4 sm:p-5">
+                  <p className="text-[0.8rem] font-medium text-world-muted">{l}</p>
+                  <p className="mt-3 font-display text-[1.6rem] font-light leading-none tabular-nums sm:text-[2.15rem]">{v}</p>
                   <p className="mt-2.5 text-[0.82rem]">{c}</p>
                 </div>
               ))}
             </div>
             <Card title={REPORTS.sales} action={tools("sales")}>
               <ColumnChart title="Revenue" data={rep.series.map((s) => ({ label: label(s.key), value: s.revenue, detail: `${s.orders} orders` }))} format="money" tick="moneyShort" empty="No sales in this period." />
-              <p className="label-caps mb-1 mt-5 text-[0.56rem] text-world-muted">Paid orders</p>
+              <p className="mb-1 mt-5 text-[0.7rem] font-medium uppercase tracking-[0.1em] text-world-muted">Paid orders</p>
               <ColumnChart title="Paid orders" data={rep.series.map((s) => ({ label: label(s.key), value: s.orders }))} format="orders" tick="count" height={110} empty="No orders in this period." />
             </Card>
           </>
@@ -94,7 +94,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
                   ["Returning", rep.customers.returning],
                   ["Accounts created", rep.customers.signups],
                 ].map(([l, v]) => (
-                  <div key={l as string} className="rounded-xl border border-world-text/8 p-4">
+                  <div key={l as string} className="rounded-[12px] bg-(--admin-canvas)/70 p-4">
                     <dt className="text-[0.8rem] text-world-muted">{l}</dt>
                     <dd className="mt-1 font-display text-[1.7rem] font-light">{v}</dd>
                   </div>
@@ -168,7 +168,7 @@ function Table({ head, rows, empty = "Nothing to show." }: { head: string[]; row
       <thead>
         <tr className="border-b border-world-text/10">
           {head.map((h, i) => (
-            <th key={i} className={`label-caps pb-2 text-[0.56rem] font-normal text-world-muted ${i ? "text-right" : "text-left"}`}>
+            <th key={i} className={`pb-2 text-[0.75rem] font-medium text-world-muted ${i ? "text-right" : "text-left"}`}>
               {h}
             </th>
           ))}

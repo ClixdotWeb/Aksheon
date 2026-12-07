@@ -23,6 +23,8 @@ import { RoyalEntrance } from "@/components/worlds/couture/RoyalEntrance";
 import { heroAssets } from "@/lib/heroAssets";
 import { photo } from "@/lib/media";
 import Image from "next/image";
+import { LiveBanner } from "@/components/house/LiveBanner";
+import { loadBanners } from "@/lib/commerce/house";
 import royalMirror from "@/public/assets/collections/collection-banner/royalmirror.jpg";
 
 // See the layout: the page is themed by its params, so it has no placeholder.
@@ -38,7 +40,7 @@ export default async function ElementPage({ params }: PageProps<"/elements/[elem
   const { element } = await params;
   if (!isElementId(element)) notFound();
   const world = worlds[element];
-  const [products, collections] = await Promise.all([getProducts({ element }), getCollections(element)]);
+  const [products, collections, banners] = await Promise.all([getProducts({ element }), getCollections(element), loadBanners("CATEGORY", element)]);
   const categories = categoriesOf(products);
   // The first three, in the house's order (lib/commerce): The Couture leads with the Red Banarasi Silk Saree.
   const featured = products.slice(0, 3);
@@ -181,6 +183,7 @@ export default async function ElementPage({ params }: PageProps<"/elements/[elem
         </section>
       )}
 
+      <LiveBanner banners={banners} />
       {!royal && (
       <section id="collections" className="scroll-mt-24 border-t border-world-border py-24 md:py-32">
         <Container>

@@ -33,7 +33,7 @@ export function StylistCard({ person, priority }: { person: Professional; priori
         </Link>
       </h3>
       <p className="mt-2 text-[0.92rem] leading-relaxed text-world-muted">
-        {person.experienceYears} years of experience
+        {person.experience ?? `${person.experienceYears} years`} of experience
         {person.languages?.length ? ` · ${person.languages.join(", ")}` : ""}
       </p>
       {person.basedIn && <p className="text-[0.92rem] text-world-muted">Based in {person.basedIn}</p>}

@@ -13,6 +13,7 @@ import { PurchasePanel } from "@/components/commerce/PurchasePanel";
 import { SizeGallery, SizeProvider } from "@/components/commerce/SizeChoice";
 import { ShareButton } from "@/components/commerce/ShareButton";
 import type { Media } from "@/lib/types";
+import { ProductReviews } from "@/components/commerce/ProductReviews";
 import { markdownToHtml, markdownToText } from "@/lib/markdown";
 
 // Every page here is built ahead of time and is nothing without its slug: no placeholder to show first.
@@ -144,6 +145,8 @@ export default async function ProductPage({ params }: PageProps<"/product/[slug]
           </div>
         </div>
       </div>
+
+      <ProductReviews productId={product.id} slug={product.slug} name={product.name} />
 
       {more.length > 0 && (
         <section className="border-t border-world-border py-20 md:py-28">

@@ -7,6 +7,7 @@ import { ELEMENTS } from "@/lib/admin/constants";
 import { logActivity } from "@/lib/admin/log";
 import { attempt, fail, FormReader, ok } from "@/lib/admin/result";
 import { refreshStorefront } from "@/lib/admin/storefront";
+import { cleanOptions } from "@/lib/personalise";
 type Img = { src: string; alt?: string };
 type VariantRow = { id?: string; size: string; color: string; material: string; sku: string; price: string; stock: string };
 
@@ -24,12 +25,14 @@ export async function saveProduct(form: FormData) {
     const element = f.oneOf("element", ELEMENT_IDS, "couture");
     const gender = f.oneOf("gender", ["women", "men", "unisex"] as const, "women");
     const categoryId = f.optional("categoryId");
+    // A typed price always wins; "Price on request" only speaks when the price box is empty
     const price = f.int("price", { min: 0 });
     const compareAtPrice = f.int("compareAtPrice", { min: 0 });
     const costPrice = f.int("costPrice", { min: 0 });
     const sku = f.optional("sku");
     const barcode = f.optional("barcode");
-    const status = f.oneOf("status", ["ACTIVE", "DRAFT", "ARCHIVED"] as const, "DRAFT");
+    // "Publish to the shop" makes it live, whatever the Status field said
+    const status = form.get("publish") === "1" ? "ACTIVE" : f.oneOf("status", ["ACTIVE", "DRAFT", "ARCHIVED"] as const, "DRAFT");
     const madeToOrder = f.bool("madeToOrder");
     const leadTimeDays = f.int("leadTimeDays", { min: 1, max: 365 });
     const weightGrams = f.int("weightGrams", { min: 0 });
@@ -37,11 +40,14 @@ export async function saveProduct(form: FormData) {
     const widthCm = f.int("widthCm", { min: 0 });
     const heightCm = f.int("heightCm", { min: 0 });
     const tags = f.text("tags").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
-    const images = readJson<Img[]>(f.text("images"), []).filter((i) => typeof i.src === "string" && i.src).map((i) => ({ src: i.src, alt: (i.alt ?? "").slice(0, 300) }));
+    // Each photograph described from the title (for screen readers and search engines), so no one has to
+    const images = readJson<Img[]>(f.text("images"), [])
+      .filter((i) => typeof i.src === "string" && i.src)
+      .map((i, n, all) => ({ src: i.src, alt: `${name}, ${n === 0 ? "front view" : all.length > 2 && n === all.length - 1 ? "back view" : n === 1 && all.length === 2 ? "back view" : `detail ${n}`}` }));
     const relatedIds = readJson<string[]>(f.text("relatedIds"), []).filter((x) => x !== id);
     const rows = readJson<VariantRow[]>(f.text("variants"), []);
     if (compareAtPrice !== null && price !== null && compareAtPrice <= price) f.errors.compareAtPrice = "A compare-at price is higher than the price.";
-    if (status === "ACTIVE" && price === null && !f.bool("priceOnRequest")) f.errors.price = "An active product needs a price (or tick Price on request).";
+    if (status === "ACTIVE" && price === null && !f.bool("priceOnRequest")) f.errors.price = "To be on the shop it needs a price, or tick Price on request.";
     if (madeToOrder && !leadTimeDays) f.errors.leadTimeDays = "How many days does it take to make?";
     const early = madeToOrder ? f.oneOf("early", ["NONE", "OPEN", "PAUSED"] as const, "NONE") : "NONE";
     const earlySoonest = early === "NONE" ? null : f.int("earlySoonest", { required: "How soon can it be made at the earliest?", min: 1, max: 365 });
@@ -55,6 +61,12 @@ export async function saveProduct(form: FormData) {
         const at = l.indexOf(":");
         return at > 0 ? { title: l.slice(0, at).trim(), body: l.slice(at + 1).trim() } : { title: l, body: "" };
       });
+
+    const customizable = f.bool("customizable");
+    const personaliseOptions = cleanOptions(readJson<unknown>(f.text("personalise"), []));
+    const sizeSurcharge = customizable ? f.int("sizeSurcharge", { min: 0, max: 1000000 }) : null;
+    const sizeExtraDays = customizable ? f.int("sizeExtraDays", { min: 0, max: 180 }) : null;
+    const personalise = personaliseOptions.length || sizeSurcharge || sizeExtraDays ? { options: personaliseOptions, ...(sizeSurcharge ? { sizeSurcharge } : {}), ...(sizeExtraDays ? { sizeExtraDays } : {}) } : undefined;
 
     const variants = rows.map((r, i) => {
       const p = toInt(r.price);
@@ -107,7 +119,8 @@ export async function saveProduct(form: FormData) {
       extra: JSON.stringify({
         ...extra,
         completeTheLookIds: relatedIds,
-        customizable: f.bool("customizable"),
+        customizable,
+        personalise,
         subtitle: f.optional("subtitle") ?? undefined,
         stylingTip: f.optional("stylingTip") ?? undefined,
         highlights: highlights.length ? highlights : undefined,
@@ -135,14 +148,16 @@ export async function saveProduct(form: FormData) {
         }
       }
     } else {
-      const last = await db.product.aggregate({ _max: { sortOrder: true } });
-      const created = await db.product.create({ data: { ...data, sortOrder: (last._max.sortOrder ?? 0) + 1, variants: { create: variants.map(({ id: _drop, ...v }) => (void _drop, v)) } } });
+      // A new piece leads its collection (the newest first), as the house has placed its new pieces so far
+      const first = await db.product.aggregate({ _min: { sortOrder: true } });
+      const created = await db.product.create({ data: { ...data, sortOrder: (first._min.sortOrder ?? 1) - 1, variants: { create: variants.map(({ id: _drop, ...v }) => (void _drop, v)) } } });
       productId = created.id;
     }
     await logActivity(admin, existing ? "Updated product" : "Created product", "product", productId, name);
     refreshStorefront();
     refresh();
-    return ok(existing ? `${name} saved.` : `${name} created.`, existing ? {} : { redirect: `/admin/products/${productId}` });
+    const where = status === "ACTIVE" ? " It is on the shop." : status === "DRAFT" ? " It is a draft: not on the shop until published." : " It is archived: not on the shop.";
+    return ok((existing ? `${name} saved.` : `${name} created.`) + where, existing ? {} : { redirect: `/admin/products/${productId}` });
   });
 }
 

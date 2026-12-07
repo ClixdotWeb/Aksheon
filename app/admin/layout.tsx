@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 // does not rise in (data-text-static) and scrolls natively (data-lenis-prevent): it is a tool.
 export default function AdminRootLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <div data-admin data-text-static data-lenis-prevent className="min-h-svh bg-world-bg text-world-text [font-variant-numeric:lining-nums]">
+    <div data-admin data-text-static data-lenis-prevent className="min-h-svh bg-(--admin-canvas) text-world-text antialiased [font-variant-numeric:lining-nums]">
       {children}
       <Toaster />
     </div>

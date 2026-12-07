@@ -160,7 +160,7 @@ export default async function ReturnPage({ params }: PageProps<"/admin/returns/[
             </Card>
           )}
 
-          {closed && <p className="rounded-2xl border border-world-text/10 px-5 py-4 text-[0.9rem] text-world-muted">This request is closed ({RETURN_STATUS[r.status as keyof typeof RETURN_STATUS].label.toLowerCase()}).</p>}
+          {closed && <p className="rounded-[12px] border border-(--admin-line) bg-house-white px-5 py-4 text-[0.9rem] text-world-muted">This request is closed ({RETURN_STATUS[r.status as keyof typeof RETURN_STATUS].label.toLowerCase()}).</p>}
         </div>
       </PageBody>
     </>

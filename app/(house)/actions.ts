@@ -6,6 +6,9 @@ import { refreshStorefront } from "@/lib/admin/storefront";
 import { loadCatalogue } from "@/lib/commerce/catalogue";
 import { isMeasures, type Measures } from "@/lib/measures";
 import { money, orderNo } from "@/lib/admin/format";
+import { checkPicked, describePicked, unitPrice, type Picked } from "@/lib/personalise";
+import { couponDiscount, couponSummary, type CouponLike } from "@/lib/marketing";
+import { quote, type DeliveryLine, type Zone } from "@/lib/delivery";
 
 // What the shop sends to the house: orders (with made-to-measure pieces), appointment requests and
 // newsletter sign-ups. Everything is checked again here, never taken on trust from the page: prices
@@ -21,7 +24,7 @@ type Answer = { ok: true; message: string; data?: Record<string, unknown> } | { 
 // ── Orders ──────────────────────────────────────────────────────────────────
 
 export type OrderInput = {
-  lines: { slug: string; size: string; qty: number; measures?: Measures }[];
+  lines: { slug: string; size: string; qty: number; measures?: Measures; options?: Picked }[];
   email: string;
   phone: string;
   name: string;
@@ -30,7 +33,93 @@ export type OrderInput = {
   state: string;
   pincode: string;
   method: string;
+  /** A coupon code typed at checkout */
+  coupon?: string;
+  /** The campaign whose link brought them (its code), and this visit's anonymous id */
+  campaign?: string;
+  session?: string;
+  /** Agreed to hear from the house (unticked unless they tick it) */
+  consent?: boolean;
+  /** Pieces they saved on the shop */
+  wishlist?: string[];
+  /** STANDARD | PRIORITY */
+  delivery?: string;
+  /** A gift: a message for the card, and whether the packing slip leaves out the prices */
+  gift?: { message?: string; hidePrices?: boolean } | null;
 };
+
+const zonesNow = async (): Promise<Zone[]> =>
+  (await db.shippingZone.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } })).map((z) => ({ id: z.id, name: z.name, type: z.type, regions: z.regions, rateType: z.rateType, rate: z.rate, freeAbove: z.freeAbove, minDays: z.minDays, maxDays: z.maxDays, codEnabled: z.codEnabled }));
+
+/** The checkout's delivery choices for a pincode: what each costs and when it arrives. */
+export async function quoteDelivery(input: { pincode: string; lines: OrderInput["lines"] }): Promise<Answer> {
+  try {
+    const pincode = clean(input.pincode, 6);
+    if (!/^[1-9]\d{5}$/.test(pincode)) return { ok: false, message: "Please give the six-digit pincode." };
+    const catalogue = await loadCatalogue();
+    const lines: DeliveryLine[] = [];
+    for (const l of (input.lines ?? []).slice(0, 30)) {
+      const p = catalogue.find((x) => x.slug === l.slug);
+      if (!p) continue;
+      const chosen = checkPicked(p, l.options);
+      const custom = l.size === CUSTOM_SIZE || Boolean(chosen.ok && chosen.picked);
+      lines.push({ unit: unitPrice(p, l.size, chosen.ok ? chosen.picked : undefined) ?? 0, qty: Math.max(1, Math.min(10, Math.trunc(Number(l.qty)) || 1)), madeToOrder: p.madeToOrder, leadTimeDays: p.leadTimeDays, custom, extraDays: l.size === CUSTOM_SIZE ? p.personalise?.sizeExtraDays : 0 });
+    }
+    const q = quote(pincode, lines, await zonesNow());
+    if (!q) return { ok: false, message: "The house does not deliver to this pincode yet. Please write to the concierge." };
+    return { ok: true, message: q.zone, data: q as unknown as Record<string, unknown> };
+  } catch {
+    return { ok: false, message: "Delivery could not be checked. Please try again." };
+  }
+}
+
+type CouponLine = { unit: number; qty: number; custom: boolean; category?: string | null };
+
+/**
+ * Whether a coupon may be used now, by this email, on these lines, and what it takes off. The
+ * server's own answer: dates, limits, minimum order and scope are all checked here.
+ */
+async function evaluateCoupon(raw: string, email: string, lines: CouponLine[]): Promise<{ ok: true; code: string; discount: number; summary: string; addon: string | null } | { ok: false; message: string }> {
+  const code = raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+  if (!code) return { ok: false, message: "Please enter a code." };
+  const c = await db.coupon.findUnique({ where: { code } });
+  const now = Date.now();
+  if (!c || !c.active) return { ok: false, message: "That code is not recognised." };
+  if (c.startsAt && c.startsAt.getTime() > now) return { ok: false, message: "That code is not active yet." };
+  if (c.endsAt && c.endsAt.getTime() < now) return { ok: false, message: "That code has ended." };
+  const live = { couponCode: code, status: { notIn: ["CANCELLED", "REFUNDED"] } };
+  if (c.usageLimit && (await db.order.count({ where: live })) >= c.usageLimit) return { ok: false, message: "That code has been fully used." };
+  if (email && c.perCustomer && (await db.order.count({ where: { ...live, email } })) >= c.perCustomer) return { ok: false, message: "You have already used this code." };
+  if (c.customerId) {
+    const owner = await db.customer.findUnique({ where: { id: c.customerId }, select: { email: true } });
+    if (!email || owner?.email !== email) return { ok: false, message: "This code belongs to another client: please use the email it was given to." };
+  }
+  const categoryName = c.categoryId ? (await db.category.findUnique({ where: { id: c.categoryId }, select: { name: true } }))?.name ?? null : null;
+  const like = { ...(c as unknown as CouponLike), categoryName };
+  const { discount, eligible } = couponDiscount(like, lines, categoryName);
+  if (!eligible) return { ok: false, message: c.appliesTo === "CUSTOM" ? "This code is for custom pieces." : "This code does not apply to these pieces." };
+  if (c.minOrder && eligible < c.minOrder) return { ok: false, message: `This code needs an order above ₹ ${c.minOrder.toLocaleString("en-IN")}.` };
+  return { ok: true, code, discount, summary: couponSummary(like), addon: c.type === "FREE_ADDON" ? c.addon : null };
+}
+
+/** The checkout's "Apply": the discount a code gives on the bag, before ordering. */
+export async function checkCoupon(input: { code: string; email: string; lines: OrderInput["lines"] }): Promise<Answer> {
+  try {
+    const catalogue = await loadCatalogue();
+    const lines: CouponLine[] = [];
+    for (const l of (input.lines ?? []).slice(0, 30)) {
+      const p = catalogue.find((x) => x.slug === l.slug);
+      if (!p || p.price === null) continue;
+      const chosen = checkPicked(p, l.options);
+      const unit = unitPrice(p, l.size, chosen.ok ? chosen.picked : undefined) ?? 0;
+      lines.push({ unit, qty: Math.max(1, Math.min(10, Math.trunc(Number(l.qty)) || 1)), custom: l.size === CUSTOM_SIZE || Boolean(chosen.ok && chosen.picked), category: p.category });
+    }
+    const r = await evaluateCoupon(String(input.code ?? ""), clean(input.email, 160).toLowerCase(), lines);
+    return r.ok ? { ok: true, message: r.summary, data: { code: r.code, discount: r.discount, addon: r.addon } } : { ok: false, message: r.message };
+  } catch {
+    return { ok: false, message: "The code could not be checked. Please try again." };
+  }
+}
 
 /** GST included in an apparel price: 5% up to ₹ 2,500 a piece, 18% above. */
 const gstIn = (unit: number, qty: number) => {
@@ -52,11 +141,11 @@ export async function placeOrder(input: OrderInput): Promise<Answer> {
     if (!PHONE.test(phone)) return { ok: false, message: "Please give a phone number we can reach you on.", field: "ck-phone" };
     if (!address || !city || !state) return { ok: false, message: "Please give the full delivery address.", field: "ck-address" };
     if (!/^\d{6}$/.test(pincode)) return { ok: false, message: "Please give the six-digit pincode.", field: "ck-pincode" };
-    const method = ["upi", "card", "netbanking"].includes(input.method) ? input.method : "upi";
+    const method = ["upi", "card", "netbanking", "cod"].includes(input.method) ? input.method : "upi";
     if (!Array.isArray(input.lines) || !input.lines.length || input.lines.length > 30) return { ok: false, message: "Your bag is empty." };
 
     const catalogue = await loadCatalogue();
-    const lines: { p: Awaited<ReturnType<typeof loadCatalogue>>[number]; qty: number; size: string; measures?: Measures }[] = [];
+    const lines: { p: Awaited<ReturnType<typeof loadCatalogue>>[number]; qty: number; size: string; measures?: Measures; options?: Picked; unit: number }[] = [];
     for (const l of input.lines) {
       const p = catalogue.find((x) => x.slug === l.slug);
       if (!p) return { ok: false, message: "A piece in your bag is no longer available. Please remove it." };
@@ -67,16 +156,47 @@ export async function placeOrder(input: OrderInput): Promise<Answer> {
       if (custom) {
         if (!p.customizable || !isMeasures(l.measures)) return { ok: false, message: `Please give your measures for ${p.name} again.` };
       } else if (!p.variants.some((v) => v.size === l.size && v.available)) return { ok: false, message: `${p.name} in ${l.size} is no longer available.` };
-      lines.push({ p, qty, size: l.size, measures: custom ? l.measures : undefined });
+      // Customisation: only what the piece offers, priced here, never as the page said.
+      const chosen = checkPicked(p, l.options);
+      if (!chosen.ok) return { ok: false, message: chosen.message };
+      const unit = unitPrice(p, l.size, chosen.picked)!;
+      lines.push({ p, qty, size: l.size, measures: custom ? l.measures : undefined, options: chosen.picked, unit });
     }
 
-    const subtotal = lines.reduce((n, l) => n + l.p.price! * l.qty, 0);
-    const tax = lines.reduce((n, l) => n + gstIn(l.p.price!, l.qty), 0);
+    const subtotal = lines.reduce((n, l) => n + l.unit * l.qty, 0);
+    const tax = lines.reduce((n, l) => n + gstIn(l.unit, l.qty), 0);
+    // A coupon, checked again here
+    let coupon: { code: string; discount: number; addon: string | null } | null = null;
+    if (input.coupon?.trim()) {
+      const c = await evaluateCoupon(input.coupon, email, lines.map((l) => ({ unit: l.unit, qty: l.qty, custom: Boolean(l.measures || l.options), category: l.p.category })));
+      if (!c.ok) return { ok: false, message: c.message, field: "ck-coupon" };
+      coupon = c;
+    }
+    const discount = coupon?.discount ?? 0;
+    // Delivery: priced and timed here, from the house's zones (never as the page said)
+    const delivery = quote(pincode, lines.map((l) => ({ unit: l.unit, qty: l.qty, madeToOrder: l.p.madeToOrder, leadTimeDays: l.p.leadTimeDays, custom: Boolean(l.measures || l.options), extraDays: l.measures ? l.p.personalise?.sizeExtraDays : 0 })), await zonesNow());
+    if (!delivery) return { ok: false, message: "The house does not deliver to this pincode yet. Please write to the concierge.", field: "ck-pincode" };
+    const option = delivery.options.find((o) => o.id === input.delivery) ?? delivery.options[0];
+    if (method === "cod" && !delivery.cod) return { ok: false, message: "Cash on delivery is not offered for this pincode. Please choose another way to pay." };
+    const shippingFee = option.fee;
+    const gift = input.gift && typeof input.gift === "object" ? { message: clean(input.gift.message, 300), hidePrices: Boolean(input.gift.hidePrices) } : null;
+    // Where they came from: a campaign's link (or an automation's), and the visit (anonymous)
+    const campaignCode = /^(AUTO-[A-Z_]+|[A-Z0-9]{4,8}(-[AB])?)$/.test(String(input.campaign ?? "").toUpperCase()) ? String(input.campaign).toUpperCase() : null;
+    const visitSession = /^[a-z0-9]{8,40}$/i.test(String(input.session ?? "")) ? String(input.session) : null;
+    const wishlist = Array.isArray(input.wishlist) ? input.wishlist.filter((x): x is string => typeof x === "string" && /^[a-z0-9-]{1,120}$/.test(x)).slice(0, 60) : [];
     const addressJson = JSON.stringify({ name, line1: address, city, state, pincode, country: "IN", phone });
     const rows = await db.product.findMany({ where: { slug: { in: lines.map((l) => l.p.slug) } }, include: { variants: true } });
 
     const order = await db.$transaction(async (tx) => {
-      const customer = await tx.customer.upsert({ where: { email }, update: { name, phone }, create: { name, email, phone, addresses: JSON.stringify([JSON.parse(addressJson)]) } });
+      const was = await tx.customer.findUnique({ where: { email }, select: { wishlist: true, marketingConsent: true } });
+      const keep = [...new Set([...(was ? (JSON.parse(was.wishlist || "[]") as string[]) : []), ...wishlist])];
+      // Consent is only ever given here (ticked by them), never taken away by an unticked box
+      const consent = input.consent === true && !was?.marketingConsent ? { marketingConsent: true, consentAt: new Date(), consentSource: "Checkout" } : {};
+      const customer = await tx.customer.upsert({
+        where: { email },
+        update: { name, phone, wishlist: JSON.stringify(keep), ...consent },
+        create: { name, email, phone, city, addresses: JSON.stringify([JSON.parse(addressJson)]), wishlist: JSON.stringify(keep), ...consent },
+      });
       if (customer.status === "BLOCKED") throw new Error("BLOCKED");
       const last = await tx.order.aggregate({ _max: { number: true } });
       const created = await tx.order.create({
@@ -88,10 +208,15 @@ export async function placeOrder(input: OrderInput): Promise<Answer> {
           phone,
           status: "PENDING",
           paymentStatus: "PENDING",
-          paymentMethod: method === "upi" ? "UPI" : "RAZORPAY",
+          paymentMethod: method === "cod" ? "COD" : method === "upi" ? "UPI" : "RAZORPAY",
           subtotal,
           tax,
-          total: subtotal,
+          discount,
+          couponCode: coupon?.code ?? null,
+          campaignCode,
+          visitSession,
+          shippingFee,
+          total: subtotal - discount + shippingFee,
           shippingAddress: addressJson,
           billingAddress: addressJson,
           pincode,
@@ -105,12 +230,15 @@ export async function placeOrder(input: OrderInput): Promise<Answer> {
                 image: l.p.images.front?.src ?? null,
                 size: l.size,
                 qty: l.qty,
-                price: l.p.price!,
-                ...(l.measures && { custom: JSON.stringify(l.measures), stage: "RECEIVED", stageAt: new Date() }),
+                price: l.unit,
+                ...(l.measures && { custom: JSON.stringify(l.measures) }),
+                ...(l.options && { options: JSON.stringify(describePicked(l.p, l.options)) }),
+                // Made to measure or customised: the atelier takes it from here (Custom orders).
+                ...((l.measures || l.options) && { stage: "RECEIVED", stageAt: new Date() }),
               };
             }),
           },
-          events: { create: [{ kind: "STATUS", message: "Order placed on the shop" }] },
+          events: { create: [{ kind: "STATUS", message: "Order placed on the shop" }, { kind: "NOTE", message: `${option.name}${shippingFee ? ` (₹ ${shippingFee.toLocaleString("en-IN")})` : " (free)"}: expected ${option.from} to ${option.to}` }, ...(gift ? [{ kind: "NOTE", message: `A gift${gift.hidePrices ? ", no prices on the packing slip" : ""}${gift.message ? `. Card: “${gift.message}”` : ""}` }] : []), ...(coupon ? [{ kind: "NOTE", message: `Coupon ${coupon.code}${coupon.addon ? `: a free ${coupon.addon.toLowerCase()} for the atelier to add` : `: − ₹ ${coupon.discount.toLocaleString("en-IN")}`}` }] : [])] },
         },
       });
       // Ready-to-ship sizes leave the shelf (made-to-order and custom pieces are made for it).
@@ -123,15 +251,17 @@ export async function placeOrder(input: OrderInput): Promise<Answer> {
         await tx.variant.update({ where: { id: v.id }, data: { stock: after } });
         await tx.stockMovement.create({ data: { productId: row.id, variantId: v.id, change: after - v.stock, stockAfter: after, reason: "SALE", note: `Order ${orderNo(created.number)}`, adminName: "The shop" } });
       }
+      // Cash on delivery: the payment the courier will collect, so Payments can follow it
+      if (method === "cod") await tx.payment.create({ data: { txnId: `COD-${created.number}`, orderId: created.id, gateway: "COD", method: "cash", amount: created.total, net: created.total, status: "PENDING" } });
       return created;
     });
 
-    const customCount = lines.filter((l) => l.measures).length;
-    await notify("ORDER", `New order ${orderNo(order.number)}`, `${name} · ${money(order.total)}${customCount ? ` · ${customCount} made to measure` : ""}`, `/admin/orders/${order.id}`);
-    if (customCount) await notify("CUSTOM", `Made to measure: ${orderNo(order.number)}`, `${customCount} ${customCount === 1 ? "piece" : "pieces"} for the atelier`, "/admin/custom");
+    const customCount = lines.filter((l) => l.measures || l.options).length;
+    await notify("ORDER", `New order ${orderNo(order.number)}`, `${name} · ${money(order.total)}${customCount ? ` · ${customCount} for the atelier` : ""}`, `/admin/orders/${order.id}`);
+    if (customCount) await notify("CUSTOM", `Custom pieces: ${orderNo(order.number)}`, `${customCount} ${customCount === 1 ? "piece" : "pieces"} made to measure or customised`, "/admin/custom");
     refreshStorefront();
     // TODO: hand over to Razorpay / Stripe here; the order stays "awaiting payment" until it is paid.
-    return { ok: true, message: "Order placed.", data: { number: orderNo(order.number) } };
+    return { ok: true, message: "Order placed.", data: { number: orderNo(order.number), from: option.from, to: option.to, delivery: option.name } };
   } catch (e) {
     if (e instanceof Error && e.message === "BLOCKED") return { ok: false, message: "We could not place this order. Please contact the concierge." };
     console.error("[shop] order", e);
@@ -177,5 +307,40 @@ export async function joinNewsletter(form: FormData): Promise<Answer> {
   } catch (e) {
     console.error("[shop] newsletter", e);
     return { ok: false, message: "That did not go through. Please try again." };
+  }
+}
+
+// ── Reviews ─────────────────────────────────────────────────────────────────
+
+/** A review written on a piece's page: kept for the house to approve before it is shown. */
+export async function submitReview(form: FormData): Promise<Answer> {
+  try {
+    const slug = clean(form.get("slug"), 120);
+    const name = clean(form.get("name"), 80);
+    const email = clean(form.get("email"), 160).toLowerCase();
+    const rating = Math.round(Number(form.get("rating")));
+    const title = clean(form.get("title"), 120);
+    const body = clean(form.get("body"), 3000);
+    if (!(rating >= 1 && rating <= 5)) return { ok: false, message: "Please choose from one to five stars.", field: "rv-rating" };
+    if (!name) return { ok: false, message: "Please give your name.", field: "rv-name" };
+    if (!EMAIL.test(email)) return { ok: false, message: "Please give your email (it is never shown).", field: "rv-email" };
+    if (body.length < 10) return { ok: false, message: "A few words about the piece, please.", field: "rv-body" };
+    const product = await db.product.findUnique({ where: { slug }, select: { id: true, name: true } });
+    if (!product) return { ok: false, message: "This piece could not be found." };
+    if (await db.review.findFirst({ where: { productId: product.id, customer: { email } } })) return { ok: false, message: "You have already reviewed this piece. Thank you." };
+    const files = form.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0).slice(0, 3);
+    const { saveImage } = await import("@/lib/admin/upload");
+    const photos: string[] = [];
+    for (const file of files) {
+      if (file.size > 8 * 1024 * 1024) return { ok: false, message: "Photographs up to 8 MB each, please." };
+      photos.push(await saveImage(file));
+    }
+    const customer = await db.customer.findUnique({ where: { email }, select: { id: true } });
+    await db.review.create({ data: { productId: product.id, customerId: customer?.id ?? null, name, rating, title: title || null, body, photos: JSON.stringify(photos) } });
+    await notify("REVIEW", `New review: ${"★".repeat(rating)}`, `${name} on ${product.name}`, "/admin/customers?tab=reviews");
+    return { ok: true, message: "Thank you. Your review will appear once the house has read it." };
+  } catch (e) {
+    console.error("[shop] review", e);
+    return { ok: false, message: "Your review could not be sent. Please try again." };
   }
 }

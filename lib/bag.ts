@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { isMeasures, type Measures } from "@/lib/measures";
+import { isPicked, unitPrice, type Picked } from "@/lib/personalise";
 import type { Product } from "@/lib/types";
 
 /**
@@ -15,10 +16,13 @@ export type BagLine = {
   qty: number;
   /** A custom size: the measures as they were when the piece was chosen. */
   measures?: Measures;
+  /** Customisation chosen (sleeve, neckline, monogram …): option id → choice. */
+  options?: Picked;
 };
 
 /** Two lines are the same piece only if their measures are too. */
-export const lineKey = (l: BagLine) => `${l.slug}|${l.size}|${l.measures ? JSON.stringify([l.measures.by, l.measures.fit, l.measures.cm, l.measures.fitting]) : ""}`;
+export const lineKey = (l: BagLine) =>
+  `${l.slug}|${l.size}|${l.measures ? JSON.stringify([l.measures.by, l.measures.fit, l.measures.cm, l.measures.fitting]) : ""}|${l.options ? JSON.stringify(Object.entries(l.options).sort()) : ""}`;
 
 export const CUSTOM_SIZE = "Custom size";
 export const MAX_QTY = 10;
@@ -51,7 +55,7 @@ const listeners = new Set<() => void>();
 
 const isLine = (l: unknown): l is BagLine => {
   const b = l as BagLine;
-  return !!b && typeof b.slug === "string" && typeof b.size === "string" && Number.isInteger(b.qty) && b.qty > 0 && b.qty <= MAX_QTY && catalogue.has(b.slug) && (b.measures === undefined || isMeasures(b.measures));
+  return !!b && typeof b.slug === "string" && typeof b.size === "string" && Number.isInteger(b.qty) && b.qty > 0 && b.qty <= MAX_QTY && catalogue.has(b.slug) && (b.measures === undefined || isMeasures(b.measures)) && (b.options === undefined || isPicked(b.options));
 };
 
 function read() {
@@ -131,7 +135,12 @@ export const toggleWish = (slug: string) =>
 /** null while any piece has no price yet: there is no total to show, and nothing to order. */
 export const totalOf = (lines: BagLine[]) =>
   lines.reduce<number | null>((sum, l) => {
-    const price = findProduct(l.slug)?.price ?? null;
+    const price = linePrice(l);
     return sum === null || price === null ? null : sum + price * l.qty;
   }, 0);
+/** One piece's price with its size and choices (the server works it out again). */
+export const linePrice = (l: BagLine) => {
+  const p = findProduct(l.slug);
+  return p ? unitPrice(p, l.size, l.options) : null;
+};
 export const countOf = (lines: BagLine[]) => lines.reduce((n, l) => n + l.qty, 0);

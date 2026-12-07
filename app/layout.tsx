@@ -4,6 +4,7 @@ import "./globals.css";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { TextReveal } from "@/components/motion/TextReveal";
 import { CatalogueSync } from "@/components/commerce/CatalogueSync";
+import { CampaignCapture } from "@/components/commerce/CampaignCapture";
 import { loadCatalogue } from "@/lib/commerce/catalogue";
 
 // House typography — CLAUDE.md §2.5. next/font self-hosts these at build time.
@@ -66,6 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <CatalogueSync products={catalogue} />
+        <CampaignCapture />
         <SmoothScroll />
         <TextReveal />
         {children}

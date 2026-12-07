@@ -107,6 +107,7 @@ model Product {
   stockMovements  StockMovement[]
   restockRequests RestockRequest[]
   orderItems      OrderItem[]
+  reviews         Review[]
 
   @@index([status])
   @@index([element])
@@ -168,8 +169,233 @@ model Customer {
   /// JSON array of product slugs
   wishlist  String          @default("[]")
   createdAt DateTime        @default(now())
+  /// The house's own labels, JSON array (VIP, Prefers WhatsApp …)
+  tags      String          @default("[]")
+  city      String?
+  /// Agreed to hear from the house (DPDP Act): when, and where it was given
+  marketingConsent Boolean  @default(false)
+  consentAt        DateTime?
+  consentSource    String?
+  /// MM-DD (the year is not needed to greet them)
+  birthday    String?
+  anniversary String?
+  /// Style profile: { colours: [], fits: [], budgetMin, budgetMax, quiz: { question: answer } } as JSON
+  style     String          @default("{}")
   orders    Order[]
   returns   ReturnRequest[]
+  measurements MeasurementRecord[]
+  events    CustomerEvent[]
+  reviews   Review[]
+  tickets   SupportTicket[]
+}
+
+/// One set of measures for a person (Self, Partner …), as taken; the history is every record of a profile.
+model MeasurementRecord {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  profile    String   @default("Self")
+  /// { bust, waist, hips, shoulder, length, height } in cm, as JSON
+  cm         String
+  fit        String?
+  /// SHOP (given at an order) | ATELIER (taken at a fitting) | ADMIN
+  source     String   @default("ADMIN")
+  orderId    String?
+  note       String?
+  takenAt    DateTime @default(now())
+}
+
+/// Something that happened with a customer, for their timeline (messages, coupons, campaigns, notes …).
+model CustomerEvent {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  /// MESSAGE | COUPON | CAMPAIGN | NOTE | TAG | CONSENT | ORDER_CREATED | MERGED | PRIVACY
+  kind       String
+  title      String
+  detail     String?
+  href       String?
+  by         String?
+  createdAt  DateTime @default(now())
+
+  @@index([customerId, createdAt])
+}
+
+/// A group of customers: by rules ("bought custom pieces more than 2 times in the last 6 months") or chosen by hand.
+model Segment {
+  id        String   @id @default(cuid())
+  name      String
+  description String?
+  /// RULES | MANUAL
+  kind      String   @default("RULES")
+  /// RULES: [{ field, op, value, period }] as JSON. MANUAL: ignored.
+  rules     String   @default("[]")
+  /// MANUAL: JSON array of customer ids
+  members   String   @default("[]")
+  builtIn   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// A review of a piece, perhaps with photographs, shown once approved.
+model Review {
+  id         String    @id @default(cuid())
+  productId  String?
+  product    Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  name       String
+  rating     Int
+  title      String?
+  body       String
+  /// JSON array of image paths
+  photos     String    @default("[]")
+  /// PENDING | APPROVED | HIDDEN
+  status     String    @default("PENDING")
+  reply      String?
+  repliedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([status, createdAt])
+}
+
+/// A customer's question or problem, with its conversation, owner and state.
+model SupportTicket {
+  id         String          @id @default(cuid())
+  number     Int             @unique
+  customerId String?
+  customer   Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  orderId    String?
+  subject    String
+  /// OPEN | PENDING | RESOLVED | CLOSED
+  status     String          @default("OPEN")
+  /// LOW | NORMAL | HIGH
+  priority   String          @default("NORMAL")
+  /// WhatsApp | Email | Phone | Website
+  channel    String          @default("Email")
+  assignedTo String?
+  messages   TicketMessage[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+model TicketMessage {
+  id       String        @id @default(cuid())
+  ticketId String
+  ticket   SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// CUSTOMER | STAFF | NOTE (internal)
+  sender   String
+  body     String
+  by       String?
+  createdAt DateTime     @default(now())
+}
+
+// ── Marketing ───────────────────────────────────────────────────────────────
+
+/// A coupon: % off, ₹ off or a free add-on; perhaps one influencer's or one customer's own.
+model Coupon {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  /// PERCENT | FLAT | FREE_ADDON
+  type        String
+  /// PERCENT: 1–90; FLAT: rupees; FREE_ADDON: ignored
+  value       Int       @default(0)
+  /// FREE_ADDON: the add-on's name (e.g. Hand-embroidered monogram)
+  addon       String?
+  /// ALL | CATEGORY | CUSTOM
+  appliesTo   String    @default("ALL")
+  categoryId  String?
+  minOrder    Int?
+  usageLimit  Int?
+  perCustomer Int?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  combinable  Boolean   @default(false)
+  active      Boolean   @default(true)
+  /// An influencer's or affiliate's code: their name; or a customer's own coupon
+  owner       String?
+  /// INFLUENCER | AFFILIATE | CUSTOMER
+  ownerKind   String?
+  customerId  String?
+  note        String?
+  createdAt   DateTime  @default(now())
+}
+
+/// A message sent to an audience: its goal, audience, offer, channel, schedule, and results.
+model Campaign {
+  id          String    @id @default(cuid())
+  /// Carried by its links (?c=CODE) and orders, to count what it brought
+  code        String    @unique
+  name        String
+  /// SALES | NEW_COLLECTION | WIN_BACK | FESTIVAL | APPOINTMENTS
+  goal        String
+  /// { segmentId?, customerIds?: [] } as JSON
+  audience    String    @default("{}")
+  couponId    String?
+  /// WHATSAPP | EMAIL | SMS | PUSH
+  channel     String
+  /// { subject?, body, image?, link? } as JSON; variantB the same, for an A/B test
+  message     String    @default("{}")
+  variantB    String?
+  /// Share of the audience sent each version first (e.g. 20 = 10% A + 10% B), the rest gets the winner
+  testShare   Int?
+  winner      String?
+  /// DRAFT | SCHEDULED | SENT
+  status      String    @default("DRAFT")
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  reach       Int       @default(0)
+  /// What it cost to send (rupees)
+  spend       Int       @default(0)
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  sends       CampaignSend[]
+}
+
+/// One customer's message from a campaign (recorded; delivered by the connected WhatsApp/email/SMS service).
+model CampaignSend {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  customerId String
+  variant    String   @default("A")
+  /// QUEUED | SENT | FAILED
+  status     String   @default("QUEUED")
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId])
+}
+
+/// A ready-made automation (abandoned cart, birthday …): on or off, its channel, timing and message.
+model Automation {
+  key       String   @id
+  enabled   Boolean  @default(false)
+  channel   String   @default("WHATSAPP")
+  delayHours Int     @default(24)
+  /// { subject?, body } as JSON
+  message   String   @default("{}")
+  updatedAt DateTime @updatedAt
+}
+
+/// A homepage or category banner, shown between its dates.
+model Banner {
+  id          String    @id @default(cuid())
+  title       String
+  subtitle    String?
+  image       String
+  mobileImage String?
+  link        String?
+  linkLabel   String?
+  /// HOME | CATEGORY
+  placement   String    @default("HOME")
+  /// CATEGORY: the element's or category's slug
+  target      String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  active      Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
 }
 
 model Order {
@@ -191,6 +417,9 @@ model Order {
   total            Int
   refunded         Int             @default(0)
   couponCode       String?
+  /// The campaign or automation that brought it (its code), and the visit it came from (anonymous)
+  campaignCode     String?
+  visitSession     String?
   /// JSON address
   shippingAddress  String          @default("{}")
   billingAddress   String          @default("{}")
@@ -229,7 +458,161 @@ model OrderItem {
   /// Where the atelier is with a made-to-measure piece (lib/admin/constants CUSTOM_STAGES)
   stage     String?
   stageAt   DateTime?
+  /// Customisation chosen on the shop: [{ name, value, price }] as JSON (lib/personalise)
+  options   String?
+  /// The atelier: who makes it, and by when
+  tailorId  String?
+  tailor    Tailor?         @relation(fields: [tailorId], references: [id], onDelete: SetNull)
+  dueDate   DateTime?
+  /// Quality check: { stitching, measurements, colour, finishing: boolean, photos: string[], by, at } as JSON
+  qc        String?
+  /// Reference photographs for the design, as JSON [{ src, note }]
+  references String?
+  /// The client's approval of the design: when, and how it was given (WhatsApp, email, in person)
+  approvedAt  DateTime?
+  approvedVia String?
+  versions    DesignVersion[]
+  messages    DesignMessage[]
+  alterations Alteration[]
   returns   ReturnRequest[]
+}
+
+// ── Customization ───────────────────────────────────────────────────────────
+
+/// One option in the library (a fabric, a neckline, an add-on …), offered on the products it is linked to.
+model CustomOption {
+  id         String       @id @default(cuid())
+  /// FABRIC | COLOR | PRINT | FIT | NECKLINE | SLEEVE | EMBROIDERY | MONOGRAM | ADDON
+  type       String
+  name       String
+  image      String?
+  /// What it adds to the price, and what it costs the atelier (whole rupees)
+  price      Int          @default(0)
+  cost       Int          @default(0)
+  available  Boolean      @default(true)
+  /// JSON array of product ids it is offered on
+  productIds String       @default("[]")
+  /// A fabric drawn from the materials: how much one piece takes
+  materialId String?
+  material   RawMaterial? @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  usesQty    Float?
+  sortOrder  Int          @default(0)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([type, sortOrder])
+}
+
+/// A starting set of options for a kind of garment (Kurta, Shirt …), applied to products in one go.
+model CustomTemplate {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  /// JSON array of CustomOption ids
+  optionIds   String   @default("[]")
+  sortOrder   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+}
+
+/// "If [option] is chosen, then [don't allow | require] [option]".
+model CustomRule {
+  id           String   @id @default(cuid())
+  ifOptionId   String
+  /// BLOCK | REQUIRE
+  effect       String
+  thenOptionId String
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}
+
+/// Fabric, buttons, threads and trims, in the atelier's own units.
+model RawMaterial {
+  id          String         @id @default(cuid())
+  /// FABRIC | BUTTON | THREAD | TRIM | OTHER
+  kind        String
+  name        String
+  /// m | pcs | spools | kg
+  unit        String
+  stock       Float          @default(0)
+  lowAt       Float          @default(0)
+  costPerUnit Int?
+  supplier    String?
+  supplierContact String?
+  reorderedAt DateTime?
+  options     CustomOption[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+/// A tailor, embroiderer or outside workshop, and how many pieces they can carry at once.
+model Tailor {
+  id        String      @id @default(cuid())
+  name      String
+  phone     String?
+  /// Tailor | Embroiderer | Cutter | Vendor
+  role      String      @default("Tailor")
+  skills    String?
+  capacity  Int         @default(5)
+  active    Boolean     @default(true)
+  items     OrderItem[]
+  alterations Alteration[]
+  createdAt DateTime    @default(now())
+}
+
+/// A design as drawn and shown to the client: v1, v2 … to compare.
+model DesignVersion {
+  id        String    @id @default(cuid())
+  itemId    String
+  item      OrderItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  version   Int
+  /// JSON array of image paths
+  images    String    @default("[]")
+  note      String?
+  by        String?
+  createdAt DateTime  @default(now())
+}
+
+/// The design conversation with the client (sent by WhatsApp or email; their replies recorded here).
+model DesignMessage {
+  id        String    @id @default(cuid())
+  itemId    String
+  item      OrderItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  /// HOUSE | CUSTOMER
+  sender    String
+  body      String
+  /// WhatsApp | Email | Phone | In person
+  channel   String?
+  by        String?
+  createdAt DateTime  @default(now())
+}
+
+/// A fit problem after the piece is made: altered, or made again.
+model Alteration {
+  id        String    @id @default(cuid())
+  itemId    String
+  item      OrderItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  /// ALTERATION | REMAKE
+  kind      String
+  reason    String
+  /// OPEN | IN_WORK | DONE
+  status    String    @default("OPEN")
+  tailorId  String?
+  tailor    Tailor?   @relation(fields: [tailorId], references: [id], onDelete: SetNull)
+  dueDate   DateTime?
+  createdAt DateTime  @default(now())
+  closedAt  DateTime?
+}
+
+/// A step of the shop's customizer, as visitors reach it (anonymous: a session id, never a person).
+model CustomizerEvent {
+  id        String   @id @default(cuid())
+  session   String
+  /// VIEW | CUSTOMISE | MEASURE | BAG | CHECKOUT | ORDER
+  step      String
+  slug      String?
+  createdAt DateTime @default(now())
+
+  @@index([step, createdAt])
 }
 
 /// The order's timeline: status changes and internal notes.

@@ -59,7 +59,7 @@ export function StockCell({ variantId, stock, action, low }: { variantId: string
                 </option>
               ))}
           </select>
-          <button type="button" onClick={save} disabled={pending} aria-label="Save stock" className="flex size-9 items-center justify-center rounded-full bg-world-text text-world-bg hover:bg-world-accent disabled:opacity-50">
+          <button type="button" onClick={save} disabled={pending} aria-label="Save stock" className="flex size-9 items-center justify-center rounded-[10px] bg-house-ink text-house-ivory hover:bg-world-accent disabled:opacity-50">
             {pending ? <span className="size-3 animate-spin rounded-full border border-current border-t-transparent" /> : <CheckIcon />}
           </button>
         </>

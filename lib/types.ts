@@ -1,5 +1,6 @@
 // Core entities — CLAUDE.md §9.
 import type { ElementId } from "@/themes/types";
+import type { Personalisation } from "@/lib/personalise";
 
 export type Media = { src: string; alt: string; width?: number; height?: number };
 
@@ -86,6 +87,8 @@ export type Product = {
   sketch?: Media;
   completeTheLookIds: string[];
   customizable: boolean;
+  /** What a client may choose beyond the size, and what made to measure adds (lib/personalise). */
+  personalise?: Personalisation;
 };
 
 export type Look = { id: string; name: string; productIds: string[]; campaignImage?: Media };
@@ -111,6 +114,8 @@ export type Professional = {
   intro: string;
   specialisations: string[];
   experienceYears: number;
+  /** Said in place of "N years" where it is more exact (e.g. "2 years 9 months"). */
+  experience?: string;
   portfolio: Media[];
   cities: string[];
   serviceLocations: ServiceLocation[];

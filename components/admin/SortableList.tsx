@@ -77,10 +77,10 @@ export function SortableList({ items, save, label }: { items: { id: string; node
           </span>
           <div className="min-w-0 flex-1">{byId.get(id)}</div>
           <span className="mt-3 flex shrink-0">
-            <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label="Move up" className="flex size-8 items-center justify-center rounded-full text-world-muted hover:text-world-text disabled:opacity-25">
+            <button type="button" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label="Move up" className="flex size-8 items-center justify-center rounded-lg text-world-muted hover:text-world-text disabled:opacity-25">
               <ArrowUpIcon className="text-[0.85rem]" />
             </button>
-            <button type="button" onClick={() => move(i, i + 1)} disabled={i === order.length - 1} aria-label="Move down" className="flex size-8 items-center justify-center rounded-full text-world-muted hover:text-world-text disabled:opacity-25">
+            <button type="button" onClick={() => move(i, i + 1)} disabled={i === order.length - 1} aria-label="Move down" className="flex size-8 items-center justify-center rounded-lg text-world-muted hover:text-world-text disabled:opacity-25">
               <ArrowDownIcon className="text-[0.85rem]" />
             </button>
           </span>

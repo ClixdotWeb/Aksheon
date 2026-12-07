@@ -11,7 +11,7 @@ export async function logActivity(admin: Admin, action: string, entity: string, 
   }
 }
 
-export type NotificationKind = "ORDER" | "CUSTOM" | "RETURN" | "STOCK" | "ENQUIRY";
+export type NotificationKind = "ORDER" | "CUSTOM" | "RETURN" | "STOCK" | "ENQUIRY" | "REVIEW" | "SUPPORT";
 
 /** A line for the bell: new orders, custom pieces and early requests, return requests, low stock, enquiries. */
 export async function notify(kind: NotificationKind, title: string, body?: string, href?: string) {

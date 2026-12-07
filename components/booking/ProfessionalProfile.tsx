@@ -46,7 +46,7 @@ export function ProfessionalDetails({ person }: { person: Professional }) {
   const first = person.name.split(" ")[0];
   const book = `/contact?${new URLSearchParams({ about: person.type === "makeup_artist" ? "makeup" : "styling", with: person.name })}`;
   const details: [string, string][] = [
-    ["Experience", `${person.experienceYears} years`],
+    ["Experience", person.experience ?? `${person.experienceYears} years`],
     ["Work", person.specialisations.join(" & ")],
     ...(person.languages?.length ? [["Languages", person.languages.join(", ")] as [string, string]] : []),
     ...(person.basedIn ? [["Based in", person.basedIn] as [string, string]] : []),
@@ -97,8 +97,10 @@ export function ProfessionalDetails({ person }: { person: Professional }) {
 export function ProfessionalFeature({ person, mirrored }: { person: Professional; mirrored?: boolean }) {
   return (
     <article className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-[5vw]">
-      <div className={`relative aspect-[4/5] overflow-hidden rounded-2xl bg-world-surface lg:sticky lg:top-[7.5rem] ${mirrored ? "lg:order-2" : ""}`}>
-        {person.photo && <Image src={person.photo.src} alt={person.photo.alt} fill sizes="(min-width: 1024px) 42vw, 100vw" className="object-cover object-[50%_25%]" />}
+      <div className={`lg:sticky lg:top-[7.5rem] ${mirrored ? "lg:order-2" : ""}`}>
+        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-world-surface">
+          {person.photo && <Image src={person.photo.src} alt={person.photo.alt} fill sizes="(min-width: 1024px) 42vw, 100vw" className="object-cover object-[50%_25%]" />}
+        </div>
       </div>
       <div className="lg:pt-4">
         <p className="label-caps text-[0.66rem] text-world-accent">{person.specialisations.join(" & ")}</p>

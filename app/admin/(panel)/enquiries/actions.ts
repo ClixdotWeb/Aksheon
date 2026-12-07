@@ -77,3 +77,35 @@ export async function removeSubscribers(form: FormData) {
     return ok(`${r.count} unsubscribed.`);
   });
 }
+
+/** One enquiry's status, on its own (the reading pane's buttons). */
+export async function setEnquiryStatus(form: FormData) {
+  return attempt(async () => {
+    const admin = await adminFor("enquiries");
+    const f = new FormReader(form);
+    const id = f.text("id");
+    const status = f.oneOf("status", STATUSES, "READ");
+    await db.enquiry.update({ where: { id }, data: { status } });
+    await logActivity(admin, "Updated enquiry", "enquiry", id, ENQUIRY_STATUS[status].label);
+    refresh();
+    return ok(status === "CLOSED" ? "Closed." : status === "REPLIED" ? "Marked replied." : status === "NEW" ? "Marked unread." : "Saved.");
+  });
+}
+
+/** A note for the team, added to the enquiry's record (replies are recorded there too). */
+export async function addEnquiryNote(form: FormData) {
+  return attempt(async () => {
+    const admin = await adminFor("enquiries");
+    const f = new FormReader(form);
+    const id = f.text("id");
+    const note = f.text("note", { required: "Write the note first.", max: 2000 });
+    if (f.failed) return f.failure();
+    const e = await db.enquiry.findUnique({ where: { id } });
+    if (!e) return fail("That enquiry no longer exists.");
+    const record = `— Note by ${admin.name}, ${dateTime(new Date())}:\n${note}`;
+    await db.enquiry.update({ where: { id }, data: { notes: e.notes ? `${e.notes}\n\n${record}` : record } });
+    await logActivity(admin, "Noted on enquiry", "enquiry", id, e.subject);
+    refresh();
+    return ok("Note added.");
+  });
+}

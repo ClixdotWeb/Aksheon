@@ -19,6 +19,9 @@
   /* The admin's status colours: moss for done and well, oxblood for failed and needing care. */
   --house-moss: #4e6a3d;
   --house-oxblood: #8e3328;
+  /* The admin's canvas (a shade under ivory, so its white cards lift off it) and its hairline. */
+  --admin-canvas: #f4efe5;
+  --admin-line: rgba(22, 18, 14, 0.08);
   /* Made to measure: the model's panel, the form's sheet, the gold of the guides, the size circles. */
   --measure-panel: #efe7dc;
   --measure-sheet: #f8f4ec;
@@ -724,3 +727,51 @@ a.lookbook-panel:focus-visible .lookbook-label {
 .admin-prose ul, .rich-text ul { list-style: disc; padding-left: 1.3em; margin: 0.6em 0; }
 .admin-prose ol, .rich-text ol { list-style: decimal; padding-left: 1.3em; margin: 0.6em 0; }
 .admin-prose a, .rich-text a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* The admin's remaining native dropdowns (inside forms): the open list in the house's style where the
+   browser allows it (Chrome and Edge's customizable select); elsewhere the browser's own list stays. */
+@supports (appearance: base-select) {
+  [data-admin] select,
+  [data-admin] select::picker(select) {
+    appearance: base-select;
+  }
+  [data-admin] select {
+    display: flex;
+    align-items: center;
+  }
+  [data-admin] select::picker-icon {
+    display: none; /* the field draws its own chevron */
+  }
+  [data-admin] select::picker(select) {
+    margin-top: 6px;
+    padding: 4px;
+    border: 1px solid var(--admin-line);
+    border-radius: 12px;
+    background: var(--house-white);
+    box-shadow: 0 18px 40px -16px rgba(22, 18, 14, 0.3);
+    max-height: 18rem;
+  }
+  [data-admin] select option {
+    min-height: 2.25rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    color: color-mix(in srgb, var(--world-text) 85%, transparent);
+    white-space: nowrap;
+  }
+  [data-admin] select option:hover,
+  [data-admin] select option:focus-visible {
+    background: color-mix(in srgb, var(--house-gold) 10%, transparent);
+    outline: none;
+  }
+  [data-admin] select option:checked {
+    font-weight: 500;
+    color: var(--world-text);
+    background: transparent;
+  }
+  [data-admin] select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--house-gold-deep);
+  }
+}

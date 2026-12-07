@@ -5,6 +5,7 @@ import { isoDay } from "@/lib/admin/format";
 import { readList, toCsv, type SearchParams } from "@/lib/admin/list";
 import { customerWhere, orderWhere, paymentWhere, productWhere } from "@/lib/admin/queries";
 import { buildReports, readRange, reportCsv } from "@/lib/admin/reports";
+import { resultsByCode } from "@/lib/admin/marketing";
 
 // CSV exports. Each lists what its table shows with the same filters (from the address), without
 // paging. Only for someone signed in with access to that section.
@@ -42,13 +43,15 @@ const EXPORTS: Record<string, { section: SectionId; build: (sp: SearchParams) =>
   customers: {
     section: "customers",
     build: async (sp) => {
-      const rows = await db.customer.findMany({ where: customerWhere(readList(sp, ["createdAt"], "createdAt")), orderBy: { createdAt: "desc" }, take: MAX, include: { orders: { select: { total: true, refunded: true, paymentStatus: true, createdAt: true } } } });
+      // Chosen customers (the review step's ids), or the list as filtered
+      const ids = sp.ids ? String(sp.ids).split(",").filter(Boolean).slice(0, MAX) : null;
+      const rows = await db.customer.findMany({ where: ids ? { id: { in: ids } } : customerWhere(readList(sp, ["createdAt"], "createdAt")), orderBy: { createdAt: "desc" }, take: MAX, include: { orders: { select: { total: true, refunded: true, paymentStatus: true, createdAt: true } } } });
       return [
-        ["Name", "Email", "Phone", "Orders", "Total spent", "Last order", "Joined", "Status"],
+        ["Name", "Email", "Phone", "City", "Orders", "Total spent", "Last order", "Joined", "Tags", "Marketing consent", "Status"],
         ...rows.map((c) => {
           const paid = c.orders.filter((o) => o.paymentStatus !== "PENDING" && o.paymentStatus !== "FAILED");
           const last = c.orders.reduce<Date | null>((m, o) => (!m || o.createdAt > m ? o.createdAt : m), null);
-          return [c.name, c.email, c.phone, c.orders.length, paid.reduce((s, o) => s + o.total - o.refunded, 0), last ? isoDay(last) : "", isoDay(c.createdAt), c.status];
+          return [c.name, c.email, c.phone, c.city, c.orders.length, paid.reduce((s, o) => s + o.total - o.refunded, 0), last ? isoDay(last) : "", isoDay(c.createdAt), JSON.parse(c.tags || "[]").join("; "), c.marketingConsent ? "Yes" : "No", c.status];
         }),
       ];
     },
@@ -96,17 +99,35 @@ const EXPORTS: Record<string, { section: SectionId; build: (sp: SearchParams) =>
       return [["Date", "About", "Name", "Email", "Phone", "City", "Preferred date", "Subject", "Message", "Status"], ...rows.map((e) => [isoDay(e.createdAt), e.about, e.name, e.email, e.phone, e.city, e.preferredDate, e.subject, e.message, e.status])];
     },
   },
+  marketing: {
+    section: "marketing",
+    build: async () => {
+      const [campaigns, coupons, byCampaign, byCoupon] = await Promise.all([db.campaign.findMany({ orderBy: { createdAt: "desc" } }), db.coupon.findMany({ orderBy: { createdAt: "desc" } }), resultsByCode("campaignCode"), resultsByCode("couponCode")]);
+      const camp = (code: string) => ["", "-A", "-B"].reduce((r, x) => ({ revenue: r.revenue + (byCampaign.get(code + x)?.revenue ?? 0), orders: r.orders + (byCampaign.get(code + x)?.orders ?? 0) }), { revenue: 0, orders: 0 });
+      return [
+        ["Kind", "Name", "Status", "Sent / created", "Reached", "Orders", "Revenue", "Spent / discount", "Return on spend"],
+        ...campaigns.map((c) => {
+          const r = camp(c.code);
+          return ["Campaign", c.name, c.status, isoDay(c.sentAt ?? c.createdAt), c.reach, r.orders, r.revenue, c.spend, c.spend ? (r.revenue / c.spend).toFixed(2) : ""];
+        }),
+        ...coupons.map((c) => {
+          const r = byCoupon.get(c.code);
+          return [c.ownerKind ? `Code (${c.owner})` : "Coupon", c.code, c.active ? "Active" : "Off", isoDay(c.createdAt), "", r?.orders ?? 0, r?.revenue ?? 0, r?.discount ?? 0, r?.discount ? ((r.revenue ?? 0) / r.discount).toFixed(2) : ""];
+        }),
+      ];
+    },
+  },
   custom: {
     section: "custom",
     build: async () => {
-      const rows = await db.orderItem.findMany({ where: { custom: { not: null } }, orderBy: { order: { createdAt: "desc" } }, take: MAX, include: { order: true } });
+      const rows = await db.orderItem.findMany({ where: { stage: { not: null } }, orderBy: { order: { createdAt: "desc" } }, take: MAX, include: { order: true } });
       return [
-        ["Order", "Date", "Customer", "Email", "Phone", "Piece", "Qty", "Measured by", "Fit", "Measures (cm)", "Fitting", "Stage"],
+        ["Order", "Date", "Customer", "Email", "Phone", "Piece", "Qty", "Measured by", "Fit", "Measures (cm)", "Fitting", "Choices", "Stage"],
         ...rows.map((it) => {
           const c = readJson<{ by?: string; fit?: string; cm?: Record<string, number>; extra?: Record<string, number>; fitting?: { mode: string; city?: string; day: string; time: string } }>(it.custom, {});
           const cm = Object.entries({ ...c.cm, ...c.extra }).map(([k, v]) => `${k} ${v}`).join("; ");
           const fit = c.fitting ? `${c.fitting.mode === "video" ? "Video" : `In person, ${c.fitting.city}`} · ${c.fitting.day} ${c.fitting.time}` : "";
-          return [it.order.number, isoDay(it.order.createdAt), it.order.name, it.order.email, it.order.phone, it.name, it.qty, c.by === "atelier" ? "Atelier" : "Customer", c.fit, cm, fit, it.stage];
+          return [it.order.number, isoDay(it.order.createdAt), it.order.name, it.order.email, it.order.phone, it.name, it.qty, it.custom ? (c.by === "atelier" ? "Atelier" : "Customer") : `Standard size ${it.size ?? ""}`, c.fit, cm, fit, readJson<{ name: string; value: string }[]>(it.options, []).map((o) => `${o.name}: ${o.value}`).join("; "), it.stage];
         }),
       ];
     },

@@ -246,7 +246,7 @@ async function demo() {
       ? { by: "self", unit: "cm", fit: pick(["Regular", "Relaxed", "Close"]), cm: { bust: between(80, 104), waist: between(62, 90), hips: between(88, 112), height: between(152, 178) }, extra: { shoulder: between(34, 42) } }
       : { by: "atelier", unit: "cm", fit: "Regular", cm: {}, fitting: { mode: pick(["video", "person"]), city: pick(["Kochi", "Mumbai", "Bengaluru", "Delhi"]), day: new Date(Date.now() + between(-10, 12) * 86_400_000).toISOString().slice(0, 10), time: pick(["Morning", "Afternoon", "Evening"]) } };
   const stageFor = (status: string) =>
-    ["SHIPPED", "DELIVERED"].includes(status) ? "DISPATCHED" : status === "PROCESSING" ? pick(["FABRIC_SOURCED", "EMBROIDERY", "STITCHING", "QUALITY_CHECK"]) : status === "PAID" ? pick(["RECEIVED", "RECEIVED", "DESIGN_APPROVED"]) : "RECEIVED";
+    ["SHIPPED", "DELIVERED"].includes(status) ? "SHIPPED" : status === "PROCESSING" ? pick(["CUTTING", "STITCHING", "STITCHING", "QC"]) : status === "PAID" ? pick(["RECEIVED", "RECEIVED", "DESIGN_REVIEW"]) : "RECEIVED";
 
   let number = 10241;
   const statuses = ["DELIVERED", "DELIVERED", "DELIVERED", "SHIPPED", "PROCESSING", "PAID", "PAID", "PENDING", "CANCELLED", "REFUNDED"];
@@ -402,13 +402,118 @@ async function demo() {
   console.log("  Demo data added (example.com customers, 110 orders).");
 }
 
+/**
+ * The atelier for the demo: tailors, materials (one fabric run short, to show an option hiding itself),
+ * pieces in work assigned with due dates. Also on its own: `tsx prisma/seed.ts --atelier`.
+ */
+async function demoAtelier() {
+  if ((await db.tailor.count()) > 0) return console.log("  The atelier already has its people: left as it is.");
+  const people = await Promise.all(
+    [
+      { name: "Ramesh Kumar", role: "Tailor", skills: "Sherwanis, bandhgalas", capacity: 10, phone: "+91 98470 11223" },
+      { name: "Fathima Beevi", role: "Tailor", skills: "Blouses, lehengas", capacity: 8, phone: "+91 98460 33445" },
+      { name: "Suresh Nair", role: "Embroiderer", skills: "Zardozi, peacock motifs", capacity: 5, phone: "+91 98950 55667" },
+      { name: "Kochi Weaves Studio", role: "Vendor", skills: "Kasavu, handloom finishing", capacity: 8, phone: "+91 48423 77889" },
+    ].map((data) => db.tailor.create({ data })),
+  );
+  const mats = [
+    { kind: "FABRIC", name: "Raw silk, ivory", unit: "m", stock: 46, lowAt: 10, costPerUnit: 1100, supplier: "Kanchipuram Silks" },
+    { kind: "FABRIC", name: "Pure linen", unit: "m", stock: 7, lowAt: 8, costPerUnit: 450, supplier: "Linen Club" },
+    { kind: "FABRIC", name: "Velvet, maroon", unit: "m", stock: 0.5, lowAt: 6, costPerUnit: 1450, supplier: "Surat Velvets" },
+    { kind: "FABRIC", name: "Banarasi brocade", unit: "m", stock: 18, lowAt: 6, costPerUnit: 2200, supplier: "Varanasi Looms" },
+    { kind: "BUTTON", name: "Horn buttons", unit: "pcs", stock: 240, lowAt: 60, costPerUnit: 18 },
+    { kind: "THREAD", name: "Gold zari thread", unit: "spools", stock: 6, lowAt: 10, costPerUnit: 380 },
+    { kind: "TRIM", name: "Gold tassels", unit: "pcs", stock: 85, lowAt: 30, costPerUnit: 45 },
+  ];
+  const made = new Map<string, string>();
+  for (const m of mats) made.set(m.name, (await db.rawMaterial.create({ data: m })).id);
+  // Fabrics in the library drawn from these materials
+  const link = async (option: string, material: string, usesQty: number) => {
+    const o = await db.customOption.findFirst({ where: { name: option } });
+    if (o) await db.customOption.update({ where: { id: o.id }, data: { materialId: made.get(material), usesQty } });
+  };
+  await link("Raw silk", "Raw silk, ivory", 3);
+  await link("Pure linen", "Pure linen", 2.5);
+  await link("Velvet", "Velvet, maroon", 2.5);
+  await link("Banarasi brocade", "Banarasi brocade", 3);
+  // Pieces in work: someone to make them, and a date
+  const items = await db.orderItem.findMany({ where: { stage: { notIn: ["SHIPPED"], not: null } }, orderBy: { id: "asc" } });
+  for (const [i, it] of items.entries()) {
+    if (i % 5 === 4) continue; // a few left for the atelier to assign
+    const due = new Date(Date.now() + (between(-4, 16) * 86_400_000));
+    await db.orderItem.update({ where: { id: it.id }, data: { tailorId: people[i % people.length].id, dueDate: due } });
+  }
+  console.log(`  Atelier added: ${people.length} people, ${mats.length} materials, ${items.length} pieces given dates.`);
+}
+
+/**
+ * Customers and marketing for the demo (example.com customers only): consent, tags and birthdays,
+ * reviews (two waiting), support tickets, coupons with an influencer's code, and one sent campaign
+ * whose orders show in Results. Also on its own: `tsx prisma/seed.ts --marketing`.
+ */
+async function demoMarketing() {
+  if ((await db.coupon.count()) > 0) return console.log("  Marketing already has coupons: left as it is.");
+  const customers = await db.customer.findMany({ where: { email: { endsWith: "@example.com" } }, include: { orders: { select: { id: true, total: true, createdAt: true, paymentStatus: true } } } });
+  for (const [i, c] of customers.entries()) {
+    const spent = c.orders.filter((o) => o.paymentStatus === "PAID").reduce((n, o) => n + o.total, 0);
+    const tags = [...(spent >= 300000 ? ["VIP"] : []), ...(i % 4 === 0 ? ["Prefers WhatsApp"] : []), ...(i % 7 === 3 ? ["Bridal 2027"] : [])];
+    await db.customer.update({
+      where: { id: c.id },
+      data: { tags: JSON.stringify(tags), ...(i % 5 !== 2 && { marketingConsent: true, consentAt: c.createdAt, consentSource: "Checkout (demo)" }), ...(i % 3 === 0 && { birthday: `${String((i % 12) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}` }) },
+    });
+  }
+  const products = await db.product.findMany({ where: { status: "ACTIVE", price: { not: null } }, take: 6, orderBy: { sortOrder: "asc" } });
+  const pics = (p: (typeof products)[number]) => (JSON.parse(p.images) as { src: string }[]).map((x) => x.src);
+  const reviews = [
+    { rating: 5, title: "Made exactly for me", body: "The fitting was patient and precise. It sits beautifully and the embroidery is even finer in person.", status: "APPROVED", reply: "Thank you — it was a joy to make." },
+    { rating: 5, title: "Worth the wait", body: "Three weeks felt long, but every stitch shows the care. Wore it to my cousin's wedding.", status: "APPROVED" },
+    { rating: 4, title: "Lovely fabric", body: "Beautiful silk. The sleeves ran a little long; the atelier altered them within days.", status: "APPROVED" },
+    { rating: 5, title: "Photos from the evening", body: "Sharing a photograph from the sangeet. Everyone asked where it was from.", status: "PENDING", photos: true },
+    { rating: 3, title: "Colour slightly different", body: "The maroon is deeper than on my screen. Still lovely, but worth knowing.", status: "PENDING" },
+  ];
+  for (const [i, rv] of reviews.entries()) {
+    const p = products[i % products.length];
+    const c = customers[(i * 3) % customers.length];
+    await db.review.create({ data: { productId: p.id, customerId: c?.id, name: c?.name ?? "A client", rating: rv.rating, title: rv.title, body: rv.body, status: rv.status, reply: rv.reply ?? null, repliedAt: rv.reply ? new Date() : null, photos: JSON.stringify(rv.photos ? pics(p).slice(0, 2) : []) } });
+  }
+  const t = [
+    { subject: "Blouse tight at the shoulders", channel: "WhatsApp", priority: "HIGH", status: "OPEN", body: "The blouse is lovely but a little tight across the shoulders. Can it be let out before Saturday?" },
+    { subject: "When will my sherwani ship?", channel: "Email", priority: "NORMAL", status: "PENDING", body: "Could you tell me when my sherwani will be ready? The wedding is on the 20th." },
+    { subject: "Invoice with GST number", channel: "Email", priority: "LOW", status: "RESOLVED", body: "Please send an invoice with our company's GST number." },
+  ];
+  for (const [i, x] of t.entries()) {
+    const c = customers[(i * 5 + 1) % customers.length];
+    await db.supportTicket.create({ data: { number: 1001 + i, customerId: c?.id, subject: x.subject, channel: x.channel, priority: x.priority, status: x.status, assignedTo: "Akshat Nair", messages: { create: [{ sender: "CUSTOMER", body: x.body }, ...(x.status !== "OPEN" ? [{ sender: "STAFF", body: "Thank you for writing. We are on it and will come back to you today.", by: "Akshat Nair" }] : [])] } } });
+  }
+  const end = new Date("2026-12-31T23:59:00+05:30");
+  await db.coupon.createMany({
+    data: [
+      { code: "FESTIVE10", type: "PERCENT", value: 10, appliesTo: "CUSTOM", minOrder: 20000, perCustomer: 1, endsAt: end, note: "Festive season, custom pieces" },
+      { code: "MONOGRAM", type: "FREE_ADDON", value: 0, addon: "Hand-embroidered monogram", appliesTo: "ALL", minOrder: 50000, endsAt: end },
+      { code: "RIYA15", type: "PERCENT", value: 15, appliesTo: "ALL", perCustomer: 1, owner: "Riya Mehra (@riyawears)", ownerKind: "INFLUENCER" },
+    ],
+  });
+  const campaign = await db.campaign.create({ data: { code: "DWL26P", name: "Diwali private preview", goal: "FESTIVAL", channel: "WHATSAPP", audience: JSON.stringify({ everyone: true }), message: JSON.stringify({ body: "Dear {first}, the festive collection opens to you first. Reserve your fitting: {link}" }), status: "SENT", sentAt: new Date("2026-10-18T10:00:00+05:30"), reach: customers.length, spend: 4000, createdBy: "Akshat Nair" } });
+  const paid = customers.flatMap((c) => c.orders.filter((o) => o.paymentStatus === "PAID")).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  for (const o of paid.slice(0, 6)) await db.order.update({ where: { id: o.id }, data: { campaignCode: campaign.code } });
+  for (const o of paid.slice(6, 9)) await db.order.update({ where: { id: o.id }, data: { couponCode: "RIYA15", discount: Math.round(o.total * 0.15) } });
+  await db.campaignSend.createMany({ data: customers.map((c) => ({ campaignId: campaign.id, customerId: c.id, status: "SENT" })) });
+  console.log(`  Marketing added: ${customers.length} customers tagged, ${reviews.length} reviews, ${t.length} tickets, 3 coupons, 1 campaign.`);
+}
+
 async function main() {
+  if (process.argv.includes("--marketing")) return demoMarketing();
+  if (process.argv.includes("--atelier")) return demoAtelier();
   await owner();
   await catalogue();
   await settings();
   await shipping();
   await content();
-  if (DEMO) await demo();
+  if (DEMO) {
+    await demo();
+    await demoAtelier();
+    await demoMarketing();
+  }
 }
 
 main()

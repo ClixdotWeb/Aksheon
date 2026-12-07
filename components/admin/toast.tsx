@@ -37,7 +37,7 @@ export function Toaster() {
         <div
           key={t.id}
           role={t.ok ? "status" : "alert"}
-          className="pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-full bg-house-black py-2 pl-4 pr-2 text-[0.9rem] text-house-champagne shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] [animation:admin-toast-in_320ms_cubic-bezier(0.22,1,0.36,1)]"
+          className="pointer-events-auto flex min-h-12 w-full max-w-md items-center gap-3 rounded-xl border border-house-champagne/10 bg-house-ink py-2 pl-3.5 pr-2 text-[0.9rem] text-house-champagne shadow-[0_18px_40px_-18px_rgba(0,0,0,0.6)] [animation:admin-toast-in_320ms_cubic-bezier(0.22,1,0.36,1)]"
         >
           <span className={`flex size-6 shrink-0 items-center justify-center rounded-full ${t.ok ? "bg-house-gold text-house-black" : "bg-house-oxblood text-house-ivory"}`}>
             {t.ok ? <CheckIcon className="text-[0.85rem]" /> : <AlertIcon className="text-[0.8rem]" />}

@@ -20,7 +20,7 @@ export async function setStage(form: FormData) {
     const stage = f.oneOf("stage", STAGES, "RECEIVED");
     const note = f.text("note", { max: 1000 });
     const it = await db.orderItem.findUnique({ where: { id }, include: { order: true } });
-    if (!it || !it.custom) return fail("That piece is not made to measure.");
+    if (!it || !it.stage) return fail("That piece is not one the atelier makes.");
     if (it.stage === stage && !note) return ok("Already at that stage.");
     await db.orderItem.update({ where: { id }, data: { stage, stageAt: new Date() } });
     await db.orderEvent.create({ data: { orderId: it.orderId, kind: "ATELIER", message: `${it.name}: ${CUSTOM_STAGES[stage].label}${note ? ` — ${note}` : ""}`, adminName: admin.name } });

@@ -14,10 +14,10 @@ export default function Loading() {
       </div>
       <div className="grid gap-4 px-4 py-6 sm:grid-cols-2 md:px-8 md:py-8 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-32 rounded-2xl" />
+          <Skeleton key={i} className="h-32 rounded-[14px]" />
         ))}
-        <Skeleton className="h-72 rounded-2xl sm:col-span-2 xl:col-span-3" />
-        <Skeleton className="h-72 rounded-2xl sm:col-span-2 xl:col-span-1" />
+        <Skeleton className="h-72 rounded-[14px] sm:col-span-2 xl:col-span-3" />
+        <Skeleton className="h-72 rounded-[14px] sm:col-span-2 xl:col-span-1" />
       </div>
     </div>
   );

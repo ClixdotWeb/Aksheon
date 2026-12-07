@@ -11,7 +11,7 @@ import { DownloadIcon, PaymentsIcon } from "@/components/admin/icons";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { TableToolbar } from "@/components/admin/TableToolbar";
 import { Tabs } from "@/components/admin/Tabs";
-import { Badge, ButtonLink, Card, EmptyState, StatCard, StatusBadge } from "@/components/admin/ui";
+import { Badge, ButtonLink, Card, EmptyState, StatCard, StatGroup, StatusBadge } from "@/components/admin/ui";
 import { markCodCollected, markCodUncollected } from "./actions";
 
 export const instant = false;
@@ -40,12 +40,12 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
     <>
       <PageHeader title="Payments" subtitle="What has been paid, what is on its way, and what has gone back." />
       <PageBody className="flex flex-col gap-6">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Collected" value={money(sum("SUCCESS")?._sum.amount ?? 0)} note={`${sum("SUCCESS")?._count ?? 0} payments · ${money(sum("SUCCESS")?._sum.fee ?? 0)} in fees`} />
-          <StatCard label="Pending" value={money(sum("PENDING")?._sum.amount ?? 0)} note={`${sum("PENDING")?._count ?? 0} payments · ${money(codOpen._sum.amount ?? 0)} cash to collect`} tone="gold" />
-          <StatCard label="Refunded" value={money(sum("REFUNDED")?._sum.amount ?? 0)} note={`${sum("REFUNDED")?._count ?? 0} payments`} />
-          <StatCard label="Failed" value={money(sum("FAILED")?._sum.amount ?? 0)} note={`${sum("FAILED")?._count ?? 0} attempts`} tone={sum("FAILED")?._count ? "bad" : undefined} />
-        </div>
+        <StatGroup className="grid-cols-2 xl:grid-cols-4">
+          <StatCard plain label="Collected" value={money(sum("SUCCESS")?._sum.amount ?? 0)} note={`${sum("SUCCESS")?._count ?? 0} payments · ${money(sum("SUCCESS")?._sum.fee ?? 0)} in fees`} />
+          <StatCard plain label="Pending" value={money(sum("PENDING")?._sum.amount ?? 0)} note={`${sum("PENDING")?._count ?? 0} payments · ${money(codOpen._sum.amount ?? 0)} cash to collect`} tone="gold" />
+          <StatCard plain label="Refunded" value={money(sum("REFUNDED")?._sum.amount ?? 0)} note={`${sum("REFUNDED")?._count ?? 0} payments`} />
+          <StatCard plain label="Failed" value={money(sum("FAILED")?._sum.amount ?? 0)} note={`${sum("FAILED")?._count ?? 0} attempts`} tone={sum("FAILED")?._count ? "bad" : undefined} />
+        </StatGroup>
 
         <Tabs
           current={tab}

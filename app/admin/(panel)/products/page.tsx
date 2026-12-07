@@ -81,11 +81,11 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
             { name: "badge", label: "Badge", options: [["featured", "Featured"], ["new", "New"]] },
           ]}
         >
-          <div className="flex rounded-full border border-world-text/15 p-0.5" role="group" aria-label="View">
-            <Link href={viewHref("table")} aria-label="Table" aria-current={!grid} className={`flex size-9 items-center justify-center rounded-full ${!grid ? "bg-world-text text-world-bg" : "text-world-muted hover:text-world-text"}`}>
+          <div className="flex rounded-[10px] border border-(--admin-line) bg-house-white p-0.5 shadow-[0_1px_2px_rgba(22,18,14,0.05)]" role="group" aria-label="View">
+            <Link href={viewHref("table")} aria-label="Table" aria-current={!grid} className={`flex size-8 items-center justify-center rounded-lg ${!grid ? "bg-house-ink text-house-ivory" : "text-world-muted hover:text-world-text"}`}>
               <ListIcon />
             </Link>
-            <Link href={viewHref("grid")} aria-label="Grid" aria-current={grid} className={`flex size-9 items-center justify-center rounded-full ${grid ? "bg-world-text text-world-bg" : "text-world-muted hover:text-world-text"}`}>
+            <Link href={viewHref("grid")} aria-label="Grid" aria-current={grid} className={`flex size-8 items-center justify-center rounded-lg ${grid ? "bg-house-ink text-house-ivory" : "text-world-muted hover:text-world-text"}`}>
               <GridIcon />
             </Link>
           </div>

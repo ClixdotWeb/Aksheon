@@ -25,6 +25,8 @@ export type BulkAction = {
   confirm?: { title: string; body?: string; label?: string; danger?: boolean };
   /** A choice sent along (e.g. which category): a select named for the action to read. */
   choose?: { name: string; label: string; options: readonly (readonly [string, string])[] };
+  /** A typed value sent along (e.g. a new tag). */
+  input?: { name: string; label: string; placeholder?: string };
 };
 
 const SHOW = { sm: "hidden sm:table-cell", md: "hidden md:table-cell", lg: "hidden lg:table-cell", xl: "hidden xl:table-cell" };
@@ -85,8 +87,13 @@ export function DataTable({
   return (
     <div className={`${card} overflow-hidden`}>
       {selectable && picked.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-world-text/10 bg-world-text/[0.03] px-4 py-2.5">
-          <span className="mr-2 text-[0.86rem] text-world-text">{picked.size} selected</span>
+        // The actions for the ticked rows: a bar that stays in view at the foot of the screen
+        <div role="toolbar" aria-label={`${picked.size} selected`} className="fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 md:left-[4.5rem] lg:left-60">
+        <div className="flex max-w-[min(100%,72rem)] flex-wrap items-center gap-2 rounded-[14px] bg-house-ink py-2 pl-4 pr-2 text-house-ivory shadow-[0_18px_40px_-12px_rgba(0,0,0,0.5)] motion-safe:animate-[admin-toast-in_0.2s_ease-out] [&_button]:min-h-8">
+          <span className="mr-2 flex items-center gap-2 text-[0.84rem] font-medium">
+            <span className="flex min-w-6 items-center justify-center rounded-md bg-house-gold px-1.5 text-[0.78rem] font-semibold text-house-black tabular-nums">{picked.size}</span>
+            selected
+          </span>
           {bulk.map((b) => (
             <ActionForm key={b.label} action={b.action} confirm={b.confirm} onDone={(r) => r.ok && setPicked(new Set())} className="inline-flex items-center gap-1.5">
               {[...picked].map((id) => (
@@ -95,7 +102,7 @@ export function DataTable({
               {b.choose && (
                 <label>
                   <span className="sr-only">{b.choose.label}</span>
-                  <select name={b.choose.name} required className="min-h-8 rounded-full border border-world-text/20 bg-transparent px-3 text-[0.8rem]">
+                  <select name={b.choose.name} required className="min-h-8 rounded-lg border border-house-ivory/25 bg-house-ivory/10 px-2.5 text-[0.8rem] text-house-ivory [&_option]:text-world-text">
                     <option value="">{b.choose.label}</option>
                     {b.choose.options.map(([v, l]) => (
                       <option key={v} value={v}>
@@ -105,14 +112,21 @@ export function DataTable({
                   </select>
                 </label>
               )}
-              <SubmitButton variant={b.variant ?? "outline"} small>
+              {b.input && (
+                <label>
+                  <span className="sr-only">{b.input.label}</span>
+                  <input name={b.input.name} required placeholder={b.input.placeholder ?? b.input.label} className="min-h-8 w-36 rounded-lg border border-world-text/[0.14] bg-house-white px-2.5 text-[0.8rem] outline-none focus:border-house-gold-deep" />
+                </label>
+              )}
+              <SubmitButton variant={b.variant === "danger" ? "danger" : "ghost"} small className={b.variant === "danger" ? "" : "!text-house-ivory hover:!bg-house-ivory/10"}>
                 {b.label}
               </SubmitButton>
             </ActionForm>
           ))}
-          <button type="button" onClick={() => setPicked(new Set())} className="ml-auto text-[0.82rem] text-world-muted underline underline-offset-4 hover:text-world-text">
-            Clear
+          <button type="button" onClick={() => setPicked(new Set())} aria-label="Clear the selection" className="ml-1 flex size-8 items-center justify-center rounded-lg text-house-ivory/70 hover:bg-house-ivory/10 hover:text-house-ivory">
+            ✕
           </button>
+        </div>
         </div>
       )}
 
@@ -120,18 +134,18 @@ export function DataTable({
         empty
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[0.9rem]">
+          <table className="w-full border-collapse text-left text-[0.875rem]">
             <caption className="sr-only">{caption}</caption>
             <thead>
-              <tr className="border-b border-world-text/10">
+              <tr className="border-b border-(--admin-line) bg-(--admin-canvas)/55">
                 {selectable && (
-                  <th scope="col" className="w-11 py-3 pl-4">
+                  <th scope="col" className="w-11 py-2.5 pl-4">
                     <input
                       type="checkbox"
                       aria-label="Select all on this page"
                       checked={allOn}
                       onChange={() => setPicked(allOn ? new Set() : new Set(ids))}
-                      className="size-4 accent-[var(--world-text)]"
+                      className="size-4 rounded accent-[var(--house-ink)]"
                     />
                   </th>
                 )}
@@ -143,7 +157,7 @@ export function DataTable({
                       key={c.key}
                       scope="col"
                       aria-sort={on ? (dir === "asc" ? "ascending" : "descending") : undefined}
-                      className={`label-caps whitespace-nowrap px-4 py-3 text-[0.58rem] font-normal text-world-muted ${c.align === "right" ? "text-right" : c.align === "center" ? "text-center" : ""} ${c.from ? SHOW[c.from] : ""}`}
+                      className={`whitespace-nowrap px-4 py-2.5 text-[0.75rem] font-medium text-world-muted ${c.align === "right" ? "text-right" : c.align === "center" ? "text-center" : ""} ${c.from ? SHOW[c.from] : ""}`}
                     >
                       {c.sortable ? (
                         <Link href={href({ sort: c.key, dir: nextDir, page: null })} scroll={false} className={`inline-flex items-center gap-1 hover:text-world-text ${on ? "text-world-text" : ""}`}>
@@ -163,15 +177,15 @@ export function DataTable({
                 <tr
                   key={r.id}
                   onClick={r.href ? (e) => !(e.target as HTMLElement).closest("a,button,input,label,select") && router.push(r.href!) : undefined}
-                  className={`border-b border-world-text/6 transition-colors last:border-0 ${picked.has(r.id) ? "bg-house-gold/8" : "hover:bg-world-text/[0.025]"} ${r.href ? "cursor-pointer" : ""}`}
+                  className={`border-b border-(--admin-line) transition-colors duration-150 last:border-0 ${picked.has(r.id) ? "bg-house-gold/[0.07]" : "hover:bg-house-ivory"} ${r.href ? "cursor-pointer" : ""}`}
                 >
                   {selectable && (
-                    <td className="py-3 pl-4">
-                      <input type="checkbox" aria-label="Select row" checked={picked.has(r.id)} onChange={() => toggle(r.id)} className="size-4 accent-[var(--world-text)]" />
+                    <td className="py-3.5 pl-4">
+                      <input type="checkbox" aria-label="Select row" checked={picked.has(r.id)} onChange={() => toggle(r.id)} className="size-4 rounded accent-[var(--house-ink)]" />
                     </td>
                   )}
                   {columns.map((c) => (
-                    <td key={c.key} className={`whitespace-nowrap px-4 py-3 align-middle ${c.align === "right" ? "text-right tabular-nums" : c.align === "center" ? "text-center" : ""} ${c.from ? SHOW[c.from] : ""} ${c.className ?? ""}`}>
+                    <td key={c.key} className={`whitespace-nowrap px-4 py-3.5 align-middle ${c.align === "right" ? "text-right tabular-nums" : c.align === "center" ? "text-center" : ""} ${c.from ? SHOW[c.from] : ""} ${c.className ?? ""}`}>
                       {r.cells[c.key] ?? "—"}
                     </td>
                   ))}
@@ -183,14 +197,14 @@ export function DataTable({
       )}
 
       {total > 0 && (
-        <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-world-text/10 px-4 py-3 text-[0.84rem] text-world-muted">
+        <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-(--admin-line) px-4 py-3 text-[0.8rem] text-world-muted">
           <span>
             {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total.toLocaleString("en-IN")}
           </span>
           <div className="flex items-center gap-2">
             <label className="flex items-center gap-2">
               <span className="hidden sm:inline">Rows</span>
-              <select value={pageSize} onChange={(e) => router.push(href({ size: e.target.value, page: null }), { scroll: false })} className="min-h-8 rounded-lg border border-world-text/15 bg-transparent px-2 text-world-text">
+              <select value={pageSize} onChange={(e) => router.push(href({ size: e.target.value, page: null }), { scroll: false })} className="min-h-8 rounded-lg border border-world-text/[0.14] bg-house-white px-2 text-world-text">
                 {PAGE_SIZES.map((s) => (
                   <option key={s} value={s}>
                     {s}
@@ -215,9 +229,9 @@ export function DataTable({
 }
 
 function PageLink({ href, label, children }: { href: string | null; label: string; children: React.ReactNode }) {
-  const cls = "flex size-8 items-center justify-center rounded-full border border-world-text/15";
+  const cls = "flex size-8 items-center justify-center rounded-lg border border-world-text/[0.14] bg-house-white";
   return href ? (
-    <Link href={href} scroll={false} aria-label={label} className={`${cls} text-world-text hover:border-world-text`}>
+    <Link href={href} scroll={false} aria-label={label} className={`${cls} text-world-text hover:border-world-text/30`}>
       {children}
     </Link>
   ) : (

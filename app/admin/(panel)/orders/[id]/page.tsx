@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readOptions } from "@/lib/admin/custom";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db, readJson } from "@/lib/db";
@@ -97,11 +98,16 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
                       {!it.custom && " · "}
                       {money(it.price)} × {it.qty}
                     </span>
-                    {it.custom && (
+                    {readOptions(it.options).length > 0 && (
+                      <span className="mt-1 block text-[0.82rem] text-world-text/80">
+                        {readOptions(it.options).map((o) => `${o.name}: ${o.value}${o.price ? ` (+ ${money(o.price)})` : ""}`).join(" · ")}
+                      </span>
+                    )}
+                    {it.stage && (
                       <Link href={`/admin/custom/${it.id}`} className="mt-1 flex flex-wrap items-center gap-2 text-[0.82rem] hover:underline">
-                        <Badge tone="gold">Made to measure</Badge>
+                        <Badge tone="gold">{it.custom ? "Made to measure" : "Customised"}</Badge>
                         <StatusBadge map={CUSTOM_STAGES} value={it.stage ?? "RECEIVED"} />
-                        <span className="text-world-muted">Measures & progress →</span>
+                        <span className="text-world-muted">{it.custom ? "Measures & progress →" : "Choices & progress →"}</span>
                       </Link>
                     )}
                   </div>
@@ -198,11 +204,11 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             </dl>
             <div className="mt-4 grid gap-5 border-t border-world-text/8 pt-4 text-[0.92rem] sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
               <div>
-                <p className="label-caps mb-2 text-[0.56rem] text-world-muted">Shipping address</p>
+                <p className="mb-2 text-[0.7rem] font-medium uppercase tracking-[0.1em] text-world-muted">Shipping address</p>
                 <AddressBlock a={shipping} />
               </div>
               <div>
-                <p className="label-caps mb-2 text-[0.56rem] text-world-muted">Billing address</p>
+                <p className="mb-2 text-[0.7rem] font-medium uppercase tracking-[0.1em] text-world-muted">Billing address</p>
                 {sameBilling ? <p className="text-world-muted">Same as shipping</p> : <AddressBlock a={billing} />}
               </div>
             </div>

@@ -21,6 +21,8 @@ export const ContentsIcon = icon(<><rect x="3" y="2.5" width="14" height="15" rx
 export const InventoryIcon = icon(<><path d="M2.5 6.5 10 3l7.5 3.5L10 10z" /><path d="M2.5 6.5V14L10 17.5 17.5 14V6.5" /><path d="M10 10v7.5" /></>);
 export const ShippingIcon = icon(<><path d="M1.5 5h10v8.5h-10z" /><path d="M11.5 8h3.5l3 3v2.5h-6.5" /><circle cx="5" cy="14.5" r="1.6" /><circle cx="14.5" cy="14.5" r="1.6" /></>);
 export const CustomersIcon = icon(<><circle cx="7.5" cy="6.5" r="3" /><path d="M2 17c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><path d="M13 3.8a3 3 0 0 1 0 5.4M15.5 12.3c1.3.8 2.2 2.4 2.5 4.7" /></>);
+export const MarketingIcon = icon(<><path d="M3 8v4h2.5L12 15.5v-11L5.5 8z" /><path d="M14.5 7.5a3.5 3.5 0 0 1 0 5" /><path d="M6 12l1 4.5h2L8.2 12.6" /></>);
+export const SupportIcon = icon(<><path d="M4 10a6 6 0 0 1 12 0v3.5a1.5 1.5 0 0 1-1.5 1.5H13v-5h3" /><path d="M4 10v3.5A1.5 1.5 0 0 0 5.5 15H7v-5H4" /><path d="M13 15v.5a2 2 0 0 1-2 2H9.5" /></>);
 export const CouponsIcon = icon(<><path d="M2.5 6.5V4.5h15v2a2 2 0 0 0 0 4v2h-15v-2a2 2 0 0 0 0-4z" transform="translate(0 2)" /><path d="M8 8.5v1M8 11.5v1M8 14.5v.5" /></>);
 export const ReviewsIcon = icon(<path d="m10 2.8 2.2 4.6 5 .6-3.7 3.5 1 5L10 14l-4.5 2.5 1-5L2.8 8l5-.6z" />);
 export const ReportsIcon = icon(<><path d="M3 17V3" /><path d="M3 17h14" /><path d="M6.5 13.5v-3M10 13.5V7M13.5 13.5V9.5" /></>);

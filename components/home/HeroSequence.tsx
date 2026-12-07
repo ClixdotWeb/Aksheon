@@ -8,6 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import veilImage from "@/public/assets/hero/veil-arches.jpg";
 import haveliImage from "@/public/assets/hero/haveli-night.jpg";
+import type { HeroPicture } from "@/lib/commerce/house";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -41,7 +42,10 @@ const ARCH_RADIUS = "50% 50% 0% 0% / 35.7% 35.7% 0% 0%";
  * server render is stage 0. Smooth scrolling comes from components/motion/SmoothScroll.
  * Reduced motion: no pinning, no movement; the haveli image is shown still after the hero.
  */
-export function HeroSequence({ displayClassName }: { displayClassName: string }) {
+export function HeroSequence({ displayClassName, photo, arch }: { displayClassName: string; photo?: HeroPicture | null; arch?: HeroPicture | null }) {
+  // The admin's photographs keep the sequence exactly as it is: only the picture, and the point kept in view, change
+  const photoPos = photo ? ({ "--hp-m": `${photo.mx ?? photo.x}% ${photo.my ?? photo.y}%`, "--hp-d": `${photo.x}% ${photo.y}%` } as React.CSSProperties) : undefined;
+  const archPos = arch ? { objectPosition: `${arch.x}% ${arch.y}%` } : undefined;
   const root = useRef<HTMLDivElement>(null);
 
   useGSAP(
@@ -119,12 +123,13 @@ export function HeroSequence({ displayClassName }: { displayClassName: string })
         {/* 1 · Photograph (116% tall so its parallax drift never uncovers the bottom) */}
         <div data-anim data-hero-photo className="absolute inset-x-0 top-0 h-[116%] will-change-transform">
           <Image
-            src={veilImage}
-            alt="A figure in a long amber veil that drifts through haze before glowing lattice arches"
+            src={photo?.src ?? veilImage}
+            alt={photo?.alt ?? "A figure in a long amber veil that drifts through haze before glowing lattice arches"}
             fill
             priority
             sizes="100vw"
-            className="object-cover object-[30%_50%] md:object-center"
+            style={photoPos}
+            className={photo ? "object-cover object-[var(--hp-m)] md:object-[var(--hp-d)]" : "object-cover object-[30%_50%] md:object-center"}
           />
         </div>
         <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-house-black/55 to-transparent" />
@@ -197,8 +202,9 @@ export function HeroSequence({ displayClassName }: { displayClassName: string })
             style={{ opacity: 0, transform: "translateY(38%) scale(0.42)", borderRadius: ARCH_RADIUS }}
           >
             <Image
-              src={haveliImage}
-              alt="A candle-lit haveli balcony at night: chandeliers, ivory drapes, and women in gold couture"
+              src={arch?.src ?? haveliImage}
+              alt={arch?.alt ?? "A candle-lit haveli balcony at night: chandeliers, ivory drapes, and women in gold couture"}
+              style={archPos}
               fill
               loading="eager"
               sizes="(min-width: 640px) 34vw, 76vw"
@@ -215,8 +221,9 @@ export function HeroSequence({ displayClassName }: { displayClassName: string })
           style={{ borderRadius: ARCH_RADIUS }}
         >
           <Image
-            src={haveliImage}
-            alt="A candle-lit haveli balcony at night: chandeliers, ivory drapes, and women in gold couture"
+            src={arch?.src ?? haveliImage}
+            alt={arch?.alt ?? "A candle-lit haveli balcony at night: chandeliers, ivory drapes, and women in gold couture"}
+            style={archPos}
             fill
             sizes="(min-width: 640px) 34vw, 66vw"
             className="object-cover object-[50%_62%]"

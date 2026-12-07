@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin/auth";
 import { CUSTOM_STAGES, type CustomStage } from "@/lib/admin/constants";
-import { fittingLine, inches, measureRows, readCustom } from "@/lib/admin/custom";
+import { fittingLine, inches, measureRows, readCustom, readOptions } from "@/lib/admin/custom";
 import { dateTime, money, orderNo } from "@/lib/admin/format";
 import { ActionForm, FieldGrid, Input, Select, SubmitButton, Textarea } from "@/components/admin/forms";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
@@ -12,15 +12,17 @@ import { Badge, Card, Detail, StatusBadge, Thumb } from "@/components/admin/ui";
 import { addAtelierNote, confirmFitting, saveMeasures, setStage } from "../actions";
 
 export const instant = false;
-export const metadata: Metadata = { title: "Made-to-measure piece" };
+export const metadata: Metadata = { title: "Custom piece" };
 
 const STAGES = Object.keys(CUSTOM_STAGES) as CustomStage[];
 
 export default async function CustomPiece({ params }: PageProps<"/admin/custom/[id]">) {
   await requireAdmin("custom");
   const it = await db.orderItem.findUnique({ where: { id: (await params).id }, include: { order: { include: { events: { where: { kind: "ATELIER" }, orderBy: { createdAt: "desc" } } } }, product: { select: { id: true, gender: true, category: { select: { name: true } } } } } });
-  if (!it || !it.custom) notFound();
+  if (!it || !it.stage) notFound();
+  const measured = Boolean(it.custom);
   const c = readCustom(it.custom);
+  const chosen = readOptions(it.options);
   const rows = measureRows(c, it.product?.gender ?? "women");
   const at = STAGES.indexOf((it.stage ?? "RECEIVED") as CustomStage);
   const closed = ["CANCELLED", "REFUNDED"].includes(it.order.status);
@@ -28,7 +30,7 @@ export default async function CustomPiece({ params }: PageProps<"/admin/custom/[
 
   return (
     <>
-      <PageHeader title={it.name} subtitle={`Made to measure for ${it.order.name} · order ${orderNo(it.order.number)}`} back={{ href: "/admin/custom", label: "Custom orders" }} />
+      <PageHeader title={it.name} subtitle={`${measured ? "Made to measure" : `Customised, size ${it.size ?? "as ordered"}`} for ${it.order.name} · order ${orderNo(it.order.number)}`} back={{ href: "/admin/custom", label: "Custom orders" }} />
       <PageBody className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <Card title={closed ? <Badge tone="bad">Order {it.order.status.toLowerCase()}</Badge> : <StatusBadge map={CUSTOM_STAGES} value={it.stage ?? "RECEIVED"} />}>
@@ -68,6 +70,21 @@ export default async function CustomPiece({ params }: PageProps<"/admin/custom/[
             )}
           </Card>
 
+          {chosen.length > 0 && (
+            <Card title="The client's choices" action={<span className="text-[0.78rem] text-world-muted">Chosen on the product page</span>}>
+              <dl className="divide-y divide-(--admin-line)">
+                {chosen.map((o) => (
+                  <div key={o.name} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-baseline gap-4 py-2.5 text-[0.92rem]">
+                    <dt className="text-world-muted">{o.name}</dt>
+                    <dd className="font-medium text-world-text">{o.value}</dd>
+                    <dd className="text-[0.84rem] tabular-nums text-world-muted">{o.price ? `+ ${money(o.price)}` : "Included"}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          )}
+
+          {measured && (
           <Card title={c.by === "atelier" ? "Measures (taken at the fitting)" : "The client's measures"}>
             <p className="mb-4 text-[0.88rem] text-world-muted">
               {c.by === "atelier" ? "The client asked the atelier to measure them." : `Given by the client on the product page, in ${c.unit === "in" ? "inches (kept in cm)" : "centimetres"}.`} Fit: <span className="text-world-text">{c.fit ?? "Regular"}</span>.
@@ -105,6 +122,7 @@ export default async function CustomPiece({ params }: PageProps<"/admin/custom/[
               </ActionForm>
             </details>
           </Card>
+          )}
 
           <Card title="The atelier's notes">
             <ActionForm action={addAtelierNote} reset className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -132,7 +150,7 @@ export default async function CustomPiece({ params }: PageProps<"/admin/custom/[
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
-          {c.fitting && (
+          {measured && c.fitting && (
             <Card title="Fitting">
               <p className="text-[0.95rem]">{fittingLine(c.fitting)}</p>
               <p className="mt-1">{c.fitting.confirmed ? <Badge tone="good">Confirmed{c.fitting.confirmed !== "Confirmed" ? `: ${c.fitting.confirmed}` : ""}</Badge> : <Badge tone="gold">Asked for: to confirm</Badge>}</p>

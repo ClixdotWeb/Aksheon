@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 // Charts for the admin, one series each, in the house's deep gold (passes 3:1 on ivory). Two measures
 // of different scale (revenue and orders) are two charts side by side, never one chart with two scales.
-// Columns are at most 24px, rounded 4px at the data end and square at the baseline, on hairline grids;
+// Columns are at most 18px, in a gold gradient, rounded 4px at the data end and square at the baseline, on hairline grids;
 // hovering (or focusing) a column shows its value. A table of the same numbers is there for screen readers.
 
 export type Point = { label: string; value: number; detail?: string };
@@ -31,6 +31,7 @@ export function ColumnChart({ data, format: formatName, tick: tickName, height =
   const format = FORMATS[formatName];
   const tick = tickName ? FORMATS[tickName] : undefined;
   const [on, setOn] = useState<number | null>(null);
+  const grad = useId().replace(/:/g, "");
   // Drawn at its real width, so its words stay their own size however wide the card is.
   const box = useRef<HTMLElement>(null);
   const [W, setW] = useState(640);
@@ -48,7 +49,7 @@ export function ColumnChart({ data, format: formatName, tick: tickName, height =
   const plotW = W - left - 6;
   const plotH = H - bottom - 8;
   const band = plotW / Math.max(1, data.length);
-  const barW = Math.min(24, band * 0.62);
+  const barW = Math.min(18, band * 0.56);
   const ticks = [0, 0.5, 1].map((f) => f * max);
   const every = Math.ceil(data.length / Math.max(3, Math.floor(W / 90)));
   const allZero = data.every((d) => d.value === 0);
@@ -56,11 +57,17 @@ export function ColumnChart({ data, format: formatName, tick: tickName, height =
   return (
     <figure ref={box} className="relative">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block h-auto w-full" role="img" aria-label={title} onMouseLeave={() => setOn(null)}>
+        <defs>
+          <linearGradient id={grad} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="var(--house-gold)" />
+            <stop offset="1" stopColor="var(--house-gold-deep)" />
+          </linearGradient>
+        </defs>
         {ticks.map((t) => {
           const y = 8 + plotH - (t / max) * plotH;
           return (
             <g key={t}>
-              <line x1={left} x2={W - 6} y1={y} y2={y} stroke="var(--world-text)" strokeOpacity={0.09} />
+              {t > 0 && <line x1={left} x2={W - 6} y1={y} y2={y} stroke="var(--world-text)" strokeOpacity={0.08} strokeDasharray="3 4" />}
               <text x={left - 8} y={y + 3.5} textAnchor="end" className="fill-world-muted text-[10px]">
                 {(tick ?? format)(t)}
               </text>
@@ -76,7 +83,7 @@ export function ColumnChart({ data, format: formatName, tick: tickName, height =
             <g key={i} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)} onBlur={() => setOn(null)} tabIndex={0} aria-label={`${d.label}: ${format(d.value)}`} className="outline-none">
               {/* the hit area: the whole band */}
               <rect x={left + i * band} y={8} width={band} height={plotH} fill="transparent" />
-              {h > 0 && <path d={`M${x},${8 + plotH} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${8 + plotH} Z`} fill="var(--house-gold-deep)" opacity={on === null || on === i ? 1 : 0.45} />}
+              {h > 0 && <path d={`M${x},${8 + plotH} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${8 + plotH} Z`} fill={`url(#${grad})`} opacity={on === null || on === i ? 1 : 0.35} className="transition-opacity duration-200" />}
               {i % every === 0 && (
                 <text x={x + barW / 2} y={H - 6} textAnchor="middle" className="fill-world-muted text-[10px]">
                   {d.label}
@@ -85,17 +92,17 @@ export function ColumnChart({ data, format: formatName, tick: tickName, height =
             </g>
           );
         })}
-        <line x1={left} x2={W - 6} y1={8 + plotH} y2={8 + plotH} stroke="var(--world-text)" strokeOpacity={0.25} />
+        <line x1={left} x2={W - 6} y1={8 + plotH} y2={8 + plotH} stroke="var(--world-text)" strokeOpacity={0.14} />
       </svg>
       {allZero && <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-[0.88rem] text-world-muted">{empty}</p>}
       {on !== null && data[on] && (
         <div
           role="status"
-          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-xl bg-house-black px-3 py-2 text-[0.8rem] text-house-champagne shadow-lg"
+          className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-lg border border-house-champagne/10 bg-house-ink px-3 py-2 text-[0.78rem] text-house-champagne shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)]"
           style={{ left: `${((left + on * band + band / 2) / W) * 100}%` }}
         >
           <span className="block text-house-champagne/70">{data[on].label}</span>
-          <span className="block tabular-nums">{format(data[on].value)}</span>
+          <span className="block font-medium tabular-nums">{format(data[on].value)}</span>
           {data[on].detail && <span className="block text-house-champagne/70">{data[on].detail}</span>}
         </div>
       )}
@@ -130,8 +137,8 @@ export function BarList({ data, format: formatName, empty = "Nothing yet." }: { 
               {d.detail && <span className="ml-2 text-world-muted/80">{d.detail}</span>}
             </span>
           </div>
-          <div className="h-2 rounded-full bg-world-text/6">
-            <div className="h-2 rounded-full bg-house-gold-deep" style={{ width: `${Math.max(2, (d.value / max) * 100)}%` }} />
+          <div className="h-1.5 rounded-full bg-world-text/[0.06]">
+            <div className="h-1.5 rounded-full bg-gradient-to-r from-house-gold-deep to-house-gold" style={{ width: `${Math.max(2, (d.value / max) * 100)}%` }} />
           </div>
         </li>
       ))}
@@ -144,8 +151,8 @@ export function Progress({ value, max, label }: { value: number; max: number; la
   const pct = max ? Math.round((value / max) * 100) : 0;
   return (
     <div role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-label={label}>
-      <div className="h-2.5 rounded-full bg-world-text/8">
-        <div className="h-2.5 rounded-full bg-house-gold-deep transition-[width] duration-700" style={{ width: `${pct}%` }} />
+      <div className="h-2 rounded-full bg-world-text/[0.07]">
+        <div className="h-2 rounded-full bg-gradient-to-r from-house-gold-deep to-house-gold transition-[width] duration-700" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

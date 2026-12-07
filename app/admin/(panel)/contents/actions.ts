@@ -1,10 +1,10 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { db } from "@/lib/db";
+import { db, readJson } from "@/lib/db";
 import { adminFor } from "@/lib/admin/auth";
 import { CONTENT_KINDS, type ContentKind } from "@/lib/admin/constants";
-import { logActivity } from "@/lib/admin/log";
+import { logActivity, setSetting } from "@/lib/admin/log";
 import { attempt, fail, FormReader, ok } from "@/lib/admin/result";
 import { refreshStorefront } from "@/lib/admin/storefront";
 
@@ -69,5 +69,23 @@ export async function deleteContent(form: FormData) {
     await logActivity(admin, "Deleted content", "content", c.id, c.title);
     refreshStorefront("content");
     return ok(`${c.title} deleted.`, { redirect: `/admin/contents?kind=${c.kind}` });
+  });
+}
+
+/** The home hero's two photographs and the point of each kept in view (or back to the house's own). */
+export async function saveHero(form: FormData) {
+  return attempt(async () => {
+    const admin = await adminFor("contents");
+    const pic = (k: string) => {
+      const v = readJson<{ src?: string; alt?: string; x?: number; y?: number; mx?: number; my?: number } | null>(String(form.get(k) ?? "null"), null);
+      if (!v?.src || !/^\/(media|assets)\//.test(v.src)) return null;
+      const pct = (n: unknown, d: number) => Math.max(0, Math.min(100, Math.round(Number(n ?? d))));
+      return { src: v.src, alt: String(v.alt ?? "").slice(0, 200) || "A photograph from the house's latest campaign", x: pct(v.x, 50), y: pct(v.y, 50), mx: pct(v.mx ?? v.x, 50), my: pct(v.my ?? v.y, 50) };
+    };
+    const value = { photo: pic("photo"), arch: pic("arch") };
+    await setSetting("homeHero", value);
+    await logActivity(admin, "Changed the home page pictures", "setting", "homeHero", [value.photo ? "photo" : "house photo", value.arch ? "arch" : "house arch"].join(", "));
+    refreshStorefront("content");
+    return ok("The home page shows the new pictures.");
   });
 }

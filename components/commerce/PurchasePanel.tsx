@@ -10,6 +10,10 @@ import { SIZE_DEFAULTS } from "@/lib/made-to-measure";
 import { MadeToMeasureModal, type MeasureChoice } from "./MadeToMeasureModal";
 import { QtyStepper } from "./BagParts";
 import { EarlyOrder } from "./EarlyOrder";
+import { PersonaliseFields } from "./PersonaliseFields";
+import { track } from "@/lib/track";
+import { formatINR } from "@/lib/format";
+import { blockedBy, missingChoices, ruleProblems, unitPrice, type Picked } from "@/lib/personalise";
 import { useSize } from "./SizeChoice";
 
 /**
@@ -22,10 +26,21 @@ export function PurchasePanel({ product }: { product: Product }) {
   const { size, setSize, measuring, setMeasuring, askCustom } = useSize();
   const [qty, setQuantity] = useState(1);
   const [asked, setAsked] = useState(false); // a size was needed and not chosen
+  const [picked, setPicked] = useState<Picked>({}); // the customisation chosen
+  const [missing, setMissing] = useState<string[]>([]); // required choices not yet made
   const sizes = useRef<HTMLFieldSetElement>(null);
   const afterPanel = useRef<(() => void) | null>(null);
   const saved = useBag().measures;
   const measures = measuresFor(product, saved);
+
+  // The customizer's funnel: a piece that can be made to one's wish was seen; its panel was opened.
+  const customisable = product.customizable || (product.personalise?.options.length ?? 0) > 0;
+  useEffect(() => {
+    if (customisable) track("VIEW", product.slug);
+  }, [customisable, product.slug]);
+  useEffect(() => {
+    if (measuring) track("MEASURE", product.slug);
+  }, [measuring, product.slug]);
 
   // Leaving by the back button closes the panel: this page is kept for a return.
   useEffect(() => () => setMeasuring(false), [setMeasuring]);
@@ -37,8 +52,32 @@ export function PurchasePanel({ product }: { product: Product }) {
     sizes.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
   };
 
-  const buy = (s: string) => router.push(`/checkout?${new URLSearchParams({ buy: product.slug, size: s, qty: String(qty) })}`);
-  const add = (s: string) => addToBag({ slug: product.slug, size: s, qty, measures: s === CUSTOM_SIZE ? (measures ?? undefined) : undefined });
+  // The choices made (empty ones left out), and whether every required one is made.
+  const chosen = Object.fromEntries(Object.entries(picked).filter(([, v]) => v.trim())) as Picked;
+  const options = Object.keys(chosen).length ? chosen : undefined;
+  const problems = ruleProblems(product, options);
+  const [showProblem, setShowProblem] = useState(false);
+  const choicesReady = () => {
+    const need = missingChoices(product, picked).map((o) => o.id);
+    setMissing(need);
+    if (need.length) document.getElementById(`opt-${need[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setShowProblem(problems.length > 0);
+    return need.length === 0 && problems.length === 0;
+  };
+  const buy = (s: string) => {
+    if (!choicesReady()) return;
+    if (customisable && (options || s === CUSTOM_SIZE)) track("BAG", product.slug);
+    const q = new URLSearchParams({ buy: product.slug, size: s, qty: String(qty) });
+    if (options) q.set("opt", JSON.stringify(options));
+    router.push(`/checkout?${q}`);
+  };
+  const add = (s: string) => {
+    if (!choicesReady()) return;
+    if (customisable && (options || s === CUSTOM_SIZE)) track("BAG", product.slug);
+    addToBag({ slug: product.slug, size: s, qty, measures: s === CUSTOM_SIZE ? (measures ?? undefined) : undefined, options });
+  };
+  const yours = unitPrice(product, size ?? "", options);
+  const custom = product.personalise;
 
   const keepMeasures = (cm: Partial<Record<MeasureId, number>>, unit: Unit, fit: Fit) => {
     saveMeasures({ by: "self", unit, fit, cm: { ...saved?.cm, ...cm }, extra: saved?.extra, fitting: saved?.fitting });
@@ -64,7 +103,10 @@ export function PurchasePanel({ product }: { product: Product }) {
       aria-haspopup={value === CUSTOM_SIZE ? "dialog" : undefined}
       onClick={() => {
         setAsked(false);
-        if (value === CUSTOM_SIZE) askCustom();
+        if (value === CUSTOM_SIZE) {
+          track("CUSTOMISE", product.slug);
+          askCustom();
+        }
         else setSize(value);
       }}
       className={`min-h-11 min-w-13 border px-4 text-[0.86rem] uppercase tracking-[0.08em] transition-colors duration-300 disabled:opacity-35 ${
@@ -96,7 +138,26 @@ export function PurchasePanel({ product }: { product: Product }) {
             {measures.by === "self" ? "Edit measures" : "Edit fitting"}
           </button>
         )}
+        {product.customizable && size === CUSTOM_SIZE && (custom?.sizeSurcharge || custom?.sizeExtraDays) ? (
+          <p className="mt-2 text-[0.84rem] text-world-muted">
+            Made to measure adds {[custom.sizeSurcharge ? formatINR(custom.sizeSurcharge) : "", custom.sizeExtraDays ? `about ${custom.sizeExtraDays} days to the making` : ""].filter(Boolean).join(" and ")}.
+          </p>
+        ) : null}
       </fieldset>
+
+      <PersonaliseFields
+        product={product}
+        picked={picked}
+        missing={missing}
+        blocked={blockedBy(product, picked)}
+        problem={showProblem ? problems[0] : undefined}
+        onChange={(id, value) => {
+          track("CUSTOMISE", product.slug);
+          setPicked((was) => ({ ...was, [id]: value }));
+          if (value.trim()) setMissing((was) => was.filter((x) => x !== id));
+        }}
+      />
+
       {product.customizable && (
         <MadeToMeasureModal
           product={product}
@@ -125,9 +186,15 @@ export function PurchasePanel({ product }: { product: Product }) {
         />
       )}
 
-      <div className="-mt-4 flex items-center gap-8">
+      <div className="-mt-4 flex flex-wrap items-center gap-x-8 gap-y-3">
         <span className="label-caps text-[0.68rem]">Quantity</span>
         <QtyStepper qty={qty} onChange={setQuantity} label={product.name} />
+        {yours !== null && product.price !== null && yours !== product.price && (
+          <p className="ml-auto text-right" role="status">
+            <span className="label-caps block text-[0.6rem] text-world-muted">Your piece</span>
+            <span className="text-[1.05rem] tabular-nums">{formatINR(yours * qty)}</span>
+          </p>
+        )}
       </div>
 
       <div>

@@ -3,6 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { db, readJson } from "@/lib/db";
 import type { Media, Product } from "@/lib/types";
 import { swarnamayuraProducts } from "@/lib/seed/swarnamayura";
+import { libraryFor, loadLibrary, loadRules } from "@/lib/admin/customization";
+import type { LibOption, LibRule } from "@/lib/customize";
 import { redBanarasiSaree, worldProducts } from "@/lib/seed/worlds";
 
 // The house's catalogue, as the storefront sees it: the active products in the database (written in
@@ -18,7 +20,7 @@ const readRows = () =>
     include: { variants: { orderBy: { sortOrder: "asc" } }, category: { select: { name: true } } },
   });
 
-function toProduct(r: Row): Product {
+function toProduct(r: Row, library: LibOption[] = [], rules: LibRule[] = []): Product {
   const extra = readJson<Partial<Product> & { imagesBySize?: Record<string, string> }>(r.extra, {});
   const { imagesBySize, ...rest } = extra;
   const pics = readJson<Media[]>(r.images, []);
@@ -44,7 +46,14 @@ function toProduct(r: Row): Product {
     images: { front: pics[0], back: pics[1], details: pics.slice(2), sizes: imagesBySize },
     completeTheLookIds: readJson<string[]>(r.relatedIds, []),
     customizable: rest.customizable ?? true,
+    personalise: withLibrary(rest.personalise, libraryFor(r.id, library, rules)),
   };
+}
+
+/** The product's own options, then those linked from the Customization library. */
+function withLibrary(own: Product["personalise"], lib: ReturnType<typeof libraryFor>): Product["personalise"] {
+  if (!lib.options.length) return own;
+  return { ...own, options: [...(own?.options ?? []), ...lib.options], rules: [...(own?.rules ?? []), ...(lib.rules ?? [])] };
 }
 
 const SEED: Product[] = [redBanarasiSaree, ...swarnamayuraProducts, ...worldProducts.filter((p) => p !== redBanarasiSaree)];
@@ -54,8 +63,8 @@ export async function loadCatalogue(): Promise<Product[]> {
   cacheTag("products");
   cacheLife("max");
   try {
-    const rows = await readRows();
-    if (rows.length) return rows.map(toProduct);
+    const [rows, library, rules] = await Promise.all([readRows(), loadLibrary().catch(() => []), loadRules().catch(() => [])]);
+    if (rows.length) return rows.map((row) => toProduct(row, library, rules));
   } catch (e) {
     console.error("[catalogue] the house database could not be read; showing the seed pieces.", e);
   }

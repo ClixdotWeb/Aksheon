@@ -10,7 +10,7 @@ import { DataTable } from "@/components/admin/DataTable";
 import { DownloadIcon, OrdersIcon } from "@/components/admin/icons";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { TableToolbar } from "@/components/admin/TableToolbar";
-import { ButtonLink, EmptyState, StatusBadge } from "@/components/admin/ui";
+import { ButtonLink, EmptyState, StatusBadge, Thumb } from "@/components/admin/ui";
 import { bulkMarkShipped, bulkPrint } from "./actions";
 
 // Read fresh for the signed-in person on every visit.
@@ -26,7 +26,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const where = orderWhere(s);
   const [total, orders] = await Promise.all([
     db.order.count({ where }),
-    db.order.findMany({ where, orderBy: { [s.sort]: s.dir }, skip: s.skip, take: s.take, include: { _count: { select: { items: true } } } }),
+    db.order.findMany({ where, orderBy: { [s.sort]: s.dir }, skip: s.skip, take: s.take, include: { items: { select: { id: true, name: true, image: true, qty: true }, orderBy: { id: "asc" } } } }),
   ]);
   const query = new URLSearchParams(s.params).toString();
   const filtered = Object.keys(s.params).some((k) => !["sort", "dir", "page", "size"].includes(k));
@@ -58,7 +58,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
             { key: "number", label: "Order", sortable: true },
             { key: "createdAt", label: "Date", sortable: true, from: "md" },
             { key: "name", label: "Customer", sortable: true },
-            { key: "items", label: "Items", align: "center", from: "lg" },
+            { key: "items", label: "Pieces", from: "sm" },
             { key: "total", label: "Total", sortable: true, align: "right" },
             { key: "payment", label: "Payment", from: "sm" },
             { key: "fulfilment", label: "Fulfilment", from: "md" },
@@ -80,7 +80,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
                   <span className="block truncate text-[0.8rem] text-world-muted">{o.email}</span>
                 </span>
               ),
-              items: o._count.items,
+              items: <Pieces items={o.items} />,
               total: money(o.total),
               payment: <StatusBadge map={PAYMENT_STATUS} value={o.paymentStatus} />,
               fulfilment: o.status === "CANCELLED" || o.status === "REFUNDED" ? <StatusBadge map={ORDER_STATUS} value={o.status} /> : <StatusBadge map={FULFILMENT_STATUS} value={o.fulfilmentStatus} />,
@@ -105,5 +105,30 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
         />
       </PageBody>
     </>
+  );
+}
+
+/** An order's pieces at a glance: up to three photographs, overlapped, and the first piece's name. */
+function Pieces({ items }: { items: { id: string; name: string; image: string | null; qty: number }[] }) {
+  if (!items.length) return <span className="text-world-muted">—</span>;
+  const units = items.reduce((n, it) => n + it.qty, 0);
+  const more = items.length - 1;
+  return (
+    <span className="flex items-center gap-3" title={items.map((it) => `${it.name} × ${it.qty}`).join(", ")}>
+      <span className="flex shrink-0 -space-x-3">
+        {items.slice(0, 3).map((it) => (
+          <span key={it.id} className="rounded-lg ring-2 ring-house-white">
+            <Thumb src={it.image} alt={it.name} size="size-11" />
+          </span>
+        ))}
+      </span>
+      <span className="hidden min-w-0 max-w-[13rem] lg:block">
+        <span className="block truncate text-[0.86rem]">{items[0].name}</span>
+        <span className="block text-[0.78rem] text-world-muted">
+          {more > 0 ? `+ ${more} more · ` : ""}
+          {units} {units === 1 ? "piece" : "pieces"}
+        </span>
+      </span>
+    </span>
   );
 }
