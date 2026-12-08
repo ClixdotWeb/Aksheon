@@ -13,3 +13,4 @@ data/*.jsonl
 lib/generated
 replica
 *.log
+data/tryon

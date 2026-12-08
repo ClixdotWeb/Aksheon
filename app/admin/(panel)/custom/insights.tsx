@@ -27,10 +27,13 @@ const ADVICE: Record<string, string> = {
 export async function Insights() {
   const since90 = daysAgo(90);
   const since30 = daysAgo(30);
-  const [items, library, events] = await Promise.all([
+  const since60 = daysAgo(60);
+  const [items, library, events, sizeReturns, tryOnJobs] = await Promise.all([
     db.orderItem.findMany({ where: { order: { ...PAID, createdAt: { gte: since90 } } }, select: { price: true, qty: true, stage: true, options: true, custom: true } }),
     db.customOption.findMany({ select: { id: true, type: true, name: true, available: true, productIds: true } }),
     db.customizerEvent.groupBy({ by: ["step"], where: { createdAt: { gte: since30 } }, _count: { session: true } }),
+    db.returnRequest.findMany({ where: { createdAt: { gte: since60 } }, select: { reason: true, createdAt: true } }),
+    db.tryOnJob.findMany({ where: { createdAt: { gte: since30 } }, select: { status: true, charged: true, retried: true, preset: true } }),
   ]);
 
   // Custom against ready-made
@@ -115,6 +118,9 @@ export async function Insights() {
         )}
       </Card>
 
+      <SizeFinderCard opened={n("SIZE_OPENED")} completed={n("SIZE_COMPLETED")} added={n("SIZE_ADDED")} returns={sizeReturns} since30={since30} />
+      <TryOnCard opened={n("TRYON_OPENED")} generated={n("TRYON_GENERATED")} added={n("TRYON_ADDED")} jobs={tryOnJobs} />
+
       <div className="grid gap-6 xl:grid-cols-2">
         <Card title="Favourite combinations" action={<span className="text-[0.78rem] text-world-muted">Last 90 days</span>}>
           <BarList data={topCombos.map(([label, value]) => ({ label, value }))} format="count" empty="No customised pieces with two or more choices yet." />
@@ -137,5 +143,43 @@ export async function Insights() {
         </Card>
       </div>
     </div>
+  );
+}
+
+/** The size finder: how often it is opened and finished, how often its size goes to the bag, and returns for size or fit, this month against last. */
+function SizeFinderCard({ opened, completed, added, returns, since30 }: { opened: number; completed: number; added: number; returns: { reason: string; createdAt: Date }[]; since30: Date }) {
+  const forSize = returns.filter((r) => /size|fit|small|large|tight|loose|big/i.test(r.reason));
+  const now = forSize.filter((r) => r.createdAt >= since30).length;
+  const before = forSize.length - now;
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
+  return (
+    <Card title="Size finder" action={<span className="text-[0.78rem] text-world-muted">Last 30 days · visits</span>}>
+      <StatGroup className="grid-cols-2 xl:grid-cols-4">
+        <StatCard plain label="Opened" value={opened} note="Find my ideal size" />
+        <StatCard plain label="Completed" value={completed} note={`${pct(completed, opened)} of those opened`} />
+        <StatCard plain label="Its size added to the bag" value={added} note={`${pct(added, completed)} of those completed`} tone={added ? "gold" : undefined} />
+        <StatCard plain label="Returns for size or fit" value={now} note={before || now ? `${before} in the 30 days before` : "None in 60 days"} tone={now > before ? "bad" : undefined} />
+      </StatGroup>
+      <p className="mt-4 text-[0.82rem] leading-relaxed text-world-muted">Each step is counted once per visit, never per person. Returns for size or fit are those whose reason speaks of size or fit: watch them against the finder’s use as it grows.</p>
+    </Card>
+  );
+}
+
+/** The virtual try-on: opened, pictures made, the piece added from one; and what the pictures cost (each one the try-on service made). */
+function TryOnCard({ opened, generated, added, jobs }: { opened: number; generated: number; added: number; jobs: { status: string; charged: boolean; retried: boolean; preset: boolean }[] }) {
+  const made = jobs.filter((j) => j.status === "DONE" && j.charged);
+  const paid = made.length + made.filter((j) => j.retried).length;
+  const free = jobs.filter((j) => j.status === "DONE" && !j.charged).length;
+  const failed = jobs.filter((j) => j.status === "FAILED").length;
+  const own = made.filter((j) => !j.preset).length;
+  return (
+    <Card title="Virtual try-on" action={<span className="text-[0.78rem] text-world-muted">Last 30 days</span>}>
+      <StatGroup className="grid-cols-2 xl:grid-cols-4">
+        <StatCard plain label="Opened" value={opened} note="Visits that opened Try it on" />
+        <StatCard plain label="Pictures made" value={generated} note={`${own} on shoppers’ own photographs`} />
+        <StatCard plain label="Added to the bag from one" value={added} note={generated ? `${Math.round((added / generated) * 100)}% of those made` : "–"} tone={added ? "gold" : undefined} />
+        <StatCard plain label="Pictures paid for" value={paid} note={`${free} shown again free · ${failed} failed (not charged)`} />
+      </StatGroup>
+    </Card>
   );
 }

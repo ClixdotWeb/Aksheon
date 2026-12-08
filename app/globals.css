@@ -27,6 +27,22 @@
   --measure-sheet: #f8f4ec;
   --measure-gold: #b8935a;
   --measure-ink: #1a1a1a;
+  /* The size finder's Fit Map: too tight (deep terracotta) through just right (sage) to too loose (deep blue-grey). */
+  --fitmap-tight: #a5583d;
+  --fitmap-snug: #d6a088;
+  --fitmap-right: #9fb593;
+  --fitmap-relaxed: #adbccb;
+  --fitmap-loose: #6e8498;
+  /* The size finder's picture cards: the paper, the line, the sage that marks the area asked about, and the garment's terracotta. */
+  --picture-cream: #f5efe6;
+  --picture-line: #2e2925;
+  --picture-sage: #b7c4a8;
+  --picture-sage-deep: #7f9670;
+  --picture-terracotta: #b5654a;
+  /* The size finder's mannequin (also its 3D tone, figure-scene BARE_TONE), its edge and the shadow at its feet. */
+  --mannequin: #cbb89b;
+  --mannequin-edge: rgba(22, 18, 14, 0.18);
+  --mannequin-shadow: rgba(40, 28, 16, 0.16);
   /* The Couture's royal scroll: deep-gold title gradient and the parchment ink. */
   --couture-gold-deep: #8a6a2f;
   --couture-gold: #c9a24d;
@@ -108,6 +124,8 @@
   --color-measure-sheet: var(--measure-sheet);
   --color-measure-gold: var(--measure-gold);
   --color-measure-ink: var(--measure-ink);
+  --color-picture-cream: var(--picture-cream);
+  --color-picture-line: var(--picture-line);
   --color-couture-gold-deep: var(--couture-gold-deep);
   --color-couture-gold: var(--couture-gold);
   --color-couture-ink: var(--couture-ink);
@@ -774,4 +792,85 @@ a.lookbook-panel:focus-visible .lookbook-label {
     margin-left: auto;
     color: var(--house-gold-deep);
   }
+}
+
+/* ── The size finder ─────────────────────────────────────────────────────── */
+/* Its sliders: an ink line filled to the value, a round ivory handle */
+.size-finder-range {
+  appearance: none;
+  height: 1.75rem;
+  background: transparent;
+  cursor: pointer;
+}
+.size-finder-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--house-ink) var(--fill), rgb(22 18 14 / 0.14) var(--fill));
+}
+.size-finder-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--house-ink) var(--fill), rgb(22 18 14 / 0.14) var(--fill));
+}
+.size-finder-range::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -10px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--house-white);
+  border: 1.5px solid var(--house-ink);
+  box-shadow: 0 4px 12px -4px rgb(10 8 7 / 0.45);
+  transition: transform 0.2s;
+}
+.size-finder-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--house-white);
+  border: 1.5px solid var(--house-ink);
+  box-shadow: 0 4px 12px -4px rgb(10 8 7 / 0.45);
+}
+.size-finder-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.size-finder-range:focus-visible {
+  outline: 2px solid var(--house-gold-deep);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* The ring drawn round the size the finder chose: it pulses out twice, then stays faintly */
+.size-ring {
+  animation: size-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes size-ring {
+  0% { opacity: 0; transform: scale(0.9); }
+  25% { opacity: 1; transform: scale(1.06); }
+  50% { opacity: 0.5; transform: scale(1); }
+  75% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 0.7; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .size-ring { animation: none; opacity: 0.7; }
+}
+
+/* The Fit Map: a zone whose fit an answer just changed glows once (about 400 ms) */
+.fitmap-pulse {
+  animation: fitmap-pulse 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes fitmap-pulse {
+  0% { opacity: 0; }
+  35% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+.fitmap-pill-pulse {
+  animation: fitmap-pill 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes fitmap-pill {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.07); box-shadow: 0 0 0 3px color-mix(in srgb, var(--picture-sage) 70%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fitmap-pulse, .fitmap-pill-pulse { animation: none; }
 }

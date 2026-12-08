@@ -89,3 +89,17 @@ export async function saveHero(form: FormData) {
     return ok("The home page shows the new pictures.");
   });
 }
+
+/** The virtual try-on's model photographs (Contents → Try-on models): up to eight, each with its line. */
+export async function saveTryOnModels(form: FormData) {
+  return attempt(async () => {
+    const admin = await adminFor("contents");
+    const list = readJson<{ src?: string; alt?: string }[]>(String(form.get("models") ?? "[]"), [])
+      .filter((m) => typeof m?.src === "string" && /^\/(media|assets)\/[\w./-]+$/.test(m.src) && !m.src.includes(".."))
+      .slice(0, 8)
+      .map((m) => ({ src: m.src!, alt: String(m.alt ?? "").trim().slice(0, 80) }));
+    await setSetting("tryOnModels", list);
+    await logActivity(admin, "Changed the try-on models", "setting", "tryOnModels", `${list.length} ${list.length === 1 ? "model" : "models"}`);
+    return ok(list.length ? `${list.length} ${list.length === 1 ? "model is" : "models are"} offered for try-on.` : "No models: shoppers can still use their own photograph.");
+  });
+}

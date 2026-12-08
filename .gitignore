@@ -53,3 +53,4 @@ next-env.d.ts
 # admin uploads (development)
 /data/uploads/
 !.env.example
+/data/tryon/

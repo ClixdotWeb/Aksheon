@@ -8,8 +8,9 @@ import { logActivity } from "@/lib/admin/log";
 import { attempt, fail, FormReader, ok } from "@/lib/admin/result";
 import { refreshStorefront } from "@/lib/admin/storefront";
 import { cleanOptions } from "@/lib/personalise";
+import { cleanSizeChart } from "@/lib/size-chart";
 type Img = { src: string; alt?: string };
-type VariantRow = { id?: string; size: string; color: string; material: string; sku: string; price: string; stock: string };
+type VariantRow = { id?: string; size: string; color: string; material: string; sku: string; price: string; stock: string; tryOnImage?: unknown };
 
 const ELEMENT_IDS = Object.keys(ELEMENTS) as (keyof typeof ELEMENTS)[];
 const toInt = (s: string) => (s.trim() === "" ? null : Number(s.replace(/[₹,\s]/g, "")));
@@ -73,7 +74,8 @@ export async function saveProduct(form: FormData) {
       const stock = toInt(r.stock) ?? 0;
       if (p !== null && (!Number.isInteger(p) || p < 0)) f.errors.variants = `Variant ${i + 1}: the price must be a whole number.`;
       if (!Number.isInteger(stock) || stock < 0) f.errors.variants = `Variant ${i + 1}: the stock must be a whole number.`;
-      return { id: r.id, size: r.size.trim() || null, color: r.color.trim() || null, material: r.material.trim() || null, sku: r.sku.trim() || null, price: p, stock, sortOrder: i };
+      const tryOnImage = typeof r.tryOnImage === "string" && /^\/(media|assets)\/[\w./-]+$/.test(r.tryOnImage) && !r.tryOnImage.includes("..") ? r.tryOnImage : null;
+      return { id: r.id, size: r.size.trim() || null, color: r.color.trim() || null, material: r.material.trim() || null, sku: r.sku.trim() || null, price: p, stock, sortOrder: i, tryOnImage };
     });
     if (!variants.length) f.errors.variants = "Add at least one variant (One size is fine).";
     const skus = variants.map((v) => v.sku).filter(Boolean);
@@ -121,6 +123,8 @@ export async function saveProduct(form: FormData) {
         completeTheLookIds: relatedIds,
         customizable,
         personalise,
+        tryOn: f.bool("tryOnEnabled") ? undefined : { enabled: false },
+        sizeChart: cleanSizeChart(readJson<unknown>(f.text("sizeChart", { max: 20000 }), null)),
         subtitle: f.optional("subtitle") ?? undefined,
         stylingTip: f.optional("stylingTip") ?? undefined,
         highlights: highlights.length ? highlights : undefined,
@@ -171,7 +175,7 @@ export async function duplicateProduct(form: FormData) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- left out of the copy
     const { id: _id, createdAt: _c, updatedAt: _u, variants, ...rest } = p;
     const copy = await db.product.create({
-      data: { ...rest, name: `${p.name} (copy)`, slug, sku: null, status: "DRAFT", featured: false, sortOrder: p.sortOrder + 1, variants: { create: variants.map((v) => ({ size: v.size, color: v.color, material: v.material, price: v.price, stock: 0, sortOrder: v.sortOrder })) } },
+      data: { ...rest, name: `${p.name} (copy)`, slug, sku: null, status: "DRAFT", featured: false, sortOrder: p.sortOrder + 1, variants: { create: variants.map((v) => ({ size: v.size, color: v.color, material: v.material, price: v.price, stock: 0, sortOrder: v.sortOrder, tryOnImage: v.tryOnImage })) } },
     });
     await logActivity(admin, "Duplicated product", "product", copy.id, p.name);
     refresh();

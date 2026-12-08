@@ -22,7 +22,7 @@ export default async function NewProduct() {
             name: "", slug: "", description: "", element: "couture", gender: "women", categoryId: "", price: "", compareAtPrice: "", costPrice: "", sku: "", barcode: "",
             status: "DRAFT", featured: false, isNew: true, madeToOrder: false, leadTimeDays: "", fabric: "", technique: "", care: "", weightGrams: "", lengthCm: "", widthCm: "", heightCm: "",
             seoTitle: "", seoDescription: "", tags: "", images: [], variants: [], relatedIds: [], customizable: true,
-            subtitle: "", stylingTip: "", highlights: "", availability: "", early: "NONE", earlySoonest: "", personalise: [], sizeSurcharge: "", sizeExtraDays: "",
+            subtitle: "", stylingTip: "", highlights: "", availability: "", early: "NONE", earlySoonest: "", personalise: [], sizeSurcharge: "", sizeExtraDays: "", sizeChart: null, tryOn: true,
           }}
         />
       </PageBody>

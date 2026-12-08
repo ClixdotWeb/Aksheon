@@ -1,7 +1,9 @@
 "use client";
 
-/** The customizer's steps (Customization → Insights → the funnel). */
-export type Step = "VIEW" | "CUSTOMISE" | "MEASURE" | "BAG" | "CHECKOUT" | "ORDER";
+/** The customizer's steps (Customization → Insights → the funnel), and the size finder's. */
+export type Step = "VIEW" | "CUSTOMISE" | "MEASURE" | "BAG" | "CHECKOUT" | "ORDER" | SizeStep;
+/** The size finder (opened, a size recommended, that size added to the bag) and the try-on (opened, a picture made, the piece added from it). */
+export type SizeStep = "SIZE_OPENED" | "SIZE_COMPLETED" | "SIZE_ADDED" | "TRYON_OPENED" | "TRYON_GENERATED" | "TRYON_ADDED";
 
 const KEY = "aksheon-visit";
 function session() {

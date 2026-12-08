@@ -125,6 +125,8 @@ model Variant {
   price     Int?
   stock     Int             @default(0)
   sortOrder Int             @default(0)
+  /// Virtual try-on: this variant alone, flat-lay, on a ghost mannequin or a plain background. null: the product's first photograph
+  tryOnImage String?
   movements StockMovement[]
 }
 
@@ -607,7 +609,7 @@ model Alteration {
 model CustomizerEvent {
   id        String   @id @default(cuid())
   session   String
-  /// VIEW | CUSTOMISE | MEASURE | BAG | CHECKOUT | ORDER
+  /// VIEW | CUSTOMISE | MEASURE | BAG | CHECKOUT | ORDER; the size finder: SIZE_OPENED | SIZE_COMPLETED | SIZE_ADDED
   step      String
   slug      String?
   createdAt DateTime @default(now())
@@ -788,4 +790,35 @@ model Notification {
   createdAt DateTime  @default(now())
 
   @@index([createdAt])
+}
+
+/// Virtual try-on: one picture made by the try-on service (FASHN), kept so the same person in the same
+/// garment is never paid for twice, and counted for each visitor's daily allowance. A picture made from a
+/// shopper's own photograph is deleted after 24 hours (its row stays, without it).
+model TryOnJob {
+  id          String   @id @default(cuid())
+  /// A random id in the visitor's cookie; never a person
+  visitor     String
+  /// sha256 of the person's photograph as sent
+  personHash  String
+  /// The variant and the garment image used, as one key
+  garmentKey  String
+  productId   String
+  variantId   String?
+  /// From one of the house's model photographs (kept), not the shopper's own (deleted after a day)
+  preset      Boolean  @default(false)
+  /// DONE | FAILED
+  status      String
+  /// The file under data/tryon, while kept
+  result      String?
+  /// Colour difference (ΔE) between the garment and the result, and whether it was made again for it
+  colourDelta Float?
+  retried     Boolean  @default(false)
+  /// A provider call was made (cached answers cost nothing and do not count)
+  charged     Boolean  @default(true)
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([personHash, garmentKey])
+  @@index([visitor, createdAt])
 }

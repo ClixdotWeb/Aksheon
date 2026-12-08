@@ -16,7 +16,7 @@ export function ProfessionalProfile({ person }: { person: Professional }) {
     <div data-text-static className="mx-auto grid w-full max-w-[1300px] gap-12 px-5 pb-24 pt-8 md:px-10 md:pb-32 md:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-[6vw]">
       <div className="lg:sticky lg:top-[7.5rem] lg:self-start">
         <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-world-surface motion-safe:animate-settle">
-          {person.photo && <Image src={person.photo.src} alt={person.photo.alt} fill priority sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover object-[50%_25%]" />}
+          {person.photo && <Image src={person.photo.src} alt={person.photo.alt} fill priority sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover object-[50%_25%]" style={person.photoFocus ? { objectPosition: person.photoFocus } : undefined} />}
         </div>
       </div>
 
@@ -99,7 +99,7 @@ export function ProfessionalFeature({ person, mirrored }: { person: Professional
     <article className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-[5vw]">
       <div className={`lg:sticky lg:top-[7.5rem] ${mirrored ? "lg:order-2" : ""}`}>
         <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-world-surface">
-          {person.photo && <Image src={person.photo.src} alt={person.photo.alt} fill sizes="(min-width: 1024px) 42vw, 100vw" className="object-cover object-[50%_25%]" />}
+          {person.photo && <Image src={person.photo.src} alt={person.photo.alt} fill sizes="(min-width: 1024px) 42vw, 100vw" className="object-cover object-[50%_25%]" style={person.photoFocus ? { objectPosition: person.photoFocus } : undefined} />}
         </div>
       </div>
       <div className="lg:pt-4">

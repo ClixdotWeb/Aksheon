@@ -35,7 +35,7 @@ function toProduct(r: Row, library: LibOption[] = [], rules: LibRule[] = []): Pr
     gender: r.gender as Product["gender"],
     price: r.price,
     description: r.description,
-    variants: r.variants.map((v) => ({ id: v.id, size: v.size ?? undefined, colour: v.color ?? undefined, available: r.madeToOrder || v.stock > 0 })),
+    variants: r.variants.map((v) => ({ id: v.id, size: v.size ?? undefined, colour: v.color ?? undefined, available: r.madeToOrder || v.stock > 0, tryOnImage: v.tryOnImage ?? undefined })),
     fabric: r.fabric ?? undefined,
     technique: r.technique ?? undefined,
     care: r.care ?? undefined,

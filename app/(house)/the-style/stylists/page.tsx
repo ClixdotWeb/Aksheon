@@ -12,10 +12,10 @@ export default async function StylistsPage() {
       <Container>
         <SectionHeading eyebrow="The Style" title="Choose Your Stylist" intro="The house's stylists and makeup artists: their work, their languages, and where they are based." />
         {people.length ? (
-          <ul className="mx-auto mt-16 grid max-w-6xl gap-x-6 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mx-auto mt-16 grid max-w-6xl gap-x-6 gap-y-16 sm:grid-cols-2 xl:max-w-7xl xl:grid-cols-4">
             {people.map((p, i) => (
               <li key={p.id}>
-                <StylistCard person={p} priority={i < 3} />
+                <StylistCard person={p} priority={i < 4} />
               </li>
             ))}
           </ul>

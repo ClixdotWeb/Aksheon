@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 // The customizer's steps as visitors reach them, for the funnel in Customization → Insights. Anonymous:
 // a random session id made in the browser, the step, and the piece; nothing about the person.
 
-const STEPS = ["VIEW", "CUSTOMISE", "MEASURE", "BAG", "CHECKOUT", "ORDER"] as const;
+const STEPS = ["VIEW", "CUSTOMISE", "MEASURE", "BAG", "CHECKOUT", "ORDER", "SIZE_OPENED", "SIZE_COMPLETED", "SIZE_ADDED", "TRYON_OPENED", "TRYON_GENERATED", "TRYON_ADDED"] as const;
 
 export async function POST(req: Request) {
   try {

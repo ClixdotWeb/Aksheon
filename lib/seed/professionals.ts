@@ -59,4 +59,23 @@ export const professionals: Professional[] = [
     languages: ["Hindi", "English"],
     highlights: ["Visual merchandising", "Designing", "Styling", "Layout", "Display planning", "Vendor management"],
   },
+  {
+    id: "pro_anju_paul",
+    slug: "anju-paul",
+    type: "stylist",
+    name: "Anju Paul",
+    photo: { src: "/assets/stylists/anju-paul-portrait.jpg", alt: "Anju Paul, fashion stylist, with shoulder-length dark hair, in a teal block-printed kurta with an embroidered ivory V-neck and cuffs, and a green beaded choker" },
+    // A tall, full-length photograph: held at the top so the frame keeps her head
+    photoFocus: "50% 0%",
+    intro: "Anju Paul is a fashion stylist with more than 7 years of experience, working in English, Malayalam, Hindi and Tamil.",
+    specialisations: ["Styling"],
+    experienceYears: 7,
+    experience: "7+ years",
+    portfolio: [],
+    cities: [],
+    serviceLocations: [],
+    startingFee: null,
+    reviews: [],
+    languages: ["English", "Malayalam", "Hindi", "Tamil"],
+  },
 ];

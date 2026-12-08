@@ -8,6 +8,8 @@ import type { PersonaliseOption } from "@/lib/personalise";
 import { HighlightsEditor, ImagesEditor, PersonaliseEditor, ProductPicker, RichText, VariantsEditor, type Img, type VariantRow } from "./editors";
 import { CheckIcon, ChevronDownIcon } from "./icons";
 import { Card } from "./ui";
+import { SizeChartEditor } from "./SizeChartEditor";
+import type { SizeChart } from "@/lib/size-engine";
 
 export type ProductFormValues = {
   id?: string;
@@ -53,6 +55,10 @@ export type ProductFormValues = {
   personalise: PersonaliseOption[];
   sizeSurcharge: string;
   sizeExtraDays: string;
+  /** The size finder: on or off, and the piece's own chart (none: the house chart). */
+  sizeChart: SizeChart | null;
+  /** Virtual try-on offered on this piece. */
+  tryOn: boolean;
 };
 
 /**
@@ -76,6 +82,7 @@ export function ProductForm({
 }) {
   const [mto, setMto] = useState(values.madeToOrder);
   const [measured, setMeasured] = useState(values.customizable);
+  const [tryOn, setTryOn] = useState(values.tryOn);
   const [title, setTitle] = useState(values.name);
   const [slug, setSlug] = useState(values.slug);
   const autoSlug = title.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -222,7 +229,7 @@ export function ProductForm({
         </Card>
 
         <Card id="p-stock" title="Sizes, variants & stock">
-          <VariantsEditor name="variants" defaultValue={values.variants} />
+          <VariantsEditor name="variants" defaultValue={values.variants} tryOn={tryOn} />
         </Card>
 
         <section aria-labelledby="more-h" className="flex flex-col gap-3">
@@ -269,6 +276,15 @@ export function ProductForm({
               <PersonaliseEditor name="personalise" defaultValue={values.personalise} onChange={() => setDirty(true)} />
             </div>
           </div>
+          </Fold>
+          <Fold id="p-size" title="Size finder" hint={values.sizeChart?.enabled === false ? "Off for this piece" : values.sizeChart?.rows.length ? "Its own size chart" : "On, with the house chart"}>
+            <SizeChartEditor name="sizeChart" defaultValue={values.sizeChart} gender={values.gender} onChange={() => setDirty(true)} />
+          </Fold>
+          <Fold id="p-tryon" title="Virtual try-on" hint={tryOn ? "On: shoppers can see it on a model or themselves" : "Off for this piece"}>
+            <div className="flex flex-col gap-3">
+              <Toggle label="Enable try-on" name="tryOnEnabled" defaultChecked={values.tryOn} onChange={(on) => { setTryOn(on); setDirty(true); }} hint="Adds “Try it on” beside the size finder: the piece, exactly as photographed, on one of the house’s models or on the shopper’s own photograph." />
+              {tryOn && <p className="text-[0.8rem] leading-relaxed text-world-muted">For the truest result, give each variant its own try-on image in <strong className="font-medium text-world-text">Sizes &amp; stock</strong> above: the garment alone, flat-lay or on a ghost mannequin, on a plain background. The house’s model photographs are in Contents → Try-on models.</p>}
+            </div>
           </Fold>
           <Fold title="Text on the product page" hint="Line under the name, highlights, styling note, page address">
             <div className="flex flex-col gap-6">

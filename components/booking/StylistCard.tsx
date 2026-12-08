@@ -23,6 +23,7 @@ export function StylistCard({ person, priority }: { person: Professional; priori
             priority={priority}
             sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
             className="object-cover object-[50%_25%] transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+            style={person.photoFocus ? { objectPosition: person.photoFocus } : undefined}
           />
         )}
       </Link>

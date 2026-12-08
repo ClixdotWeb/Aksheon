@@ -10,6 +10,7 @@ import { SortableList } from "@/components/admin/SortableList";
 import { Tabs } from "@/components/admin/Tabs";
 import { ButtonLink, Card, EmptyState, StatusBadge, Thumb } from "@/components/admin/ui";
 import { loadHero } from "@/lib/commerce/house";
+import { loadTryOnModels } from "@/lib/tryon/models";
 import { reorderContent } from "./actions";
 
 export const instant = false;
@@ -28,7 +29,7 @@ const ABOUT: Record<ContentKind, string> = {
 
 export default async function ContentsPage({ searchParams }: PageProps<"/admin/contents">) {
   await requireAdmin("contents");
-  const hero = await loadHero();
+  const [hero, tryOnModels] = await Promise.all([loadHero(), loadTryOnModels()]);
   const sp = await searchParams;
   const kind = (Object.keys(CONTENT_KINDS) as ContentKind[]).includes(sp.kind as ContentKind) ? (sp.kind as ContentKind) : "BANNER";
   const [entries, counts] = await Promise.all([
@@ -66,6 +67,19 @@ export default async function ContentsPage({ searchParams }: PageProps<"/admin/c
             <span className="block text-[0.82rem] text-world-muted">{hero.photo || hero.arch ? "Your own photographs open the home page." : "The house's own photographs open the home page. Change them, keeping the animation."}</span>
           </span>
           <span className="text-[0.84rem] font-medium text-house-gold-deep group-hover:underline">Change →</span>
+        </Link>
+        <Link href="/admin/contents/try-on" className="group -mt-3 flex items-center gap-4 rounded-[14px] border border-(--admin-line) bg-house-white p-3 pr-5 shadow-[0_1px_2px_rgba(22,18,14,0.04)] transition-colors hover:border-house-gold-deep/40">
+          <span aria-hidden className="flex h-16 w-28 shrink-0 gap-0.5 overflow-hidden rounded-[10px] bg-world-text/[0.05]">
+            {tryOnModels.slice(0, 3).map((m) => (
+              // eslint-disable-next-line @next/next/no-img-element -- a thumbnail
+              <img key={m.id} src={m.src} alt="" className="h-full min-w-0 flex-1 object-cover object-top" />
+            ))}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[0.95rem] font-medium">Try-on models</span>
+            <span className="block text-[0.82rem] text-world-muted">{tryOnModels.length ? `${tryOnModels.length} ${tryOnModels.length === 1 ? "model" : "models"} shoppers can see a piece on.` : "No models yet: add four to six for “See it on a model”."}</span>
+          </span>
+          <span className="text-[0.84rem] font-medium text-house-gold-deep group-hover:underline">Manage →</span>
         </Link>
         <Tabs current={kind} tabs={(Object.entries(CONTENT_KINDS) as [ContentKind, string][]).map(([k, label]) => ({ id: k, label, href: `/admin/contents?kind=${k}`, count: counts.find((c) => c.kind === k)?._count }))} />
         <Card

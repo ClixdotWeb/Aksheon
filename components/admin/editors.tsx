@@ -484,17 +484,57 @@ export function HighlightsEditor({ name, label, defaultValue, onChange }: { name
 
 // ── Variants: size, colour, material, each with its own price, stock and SKU ─
 
-export type VariantRow = { id?: string; size: string; color: string; material: string; sku: string; price: string; stock: string };
+export type VariantRow = { id?: string; size: string; color: string; material: string; sku: string; price: string; stock: string; tryOnImage?: string };
 const blank: VariantRow = { size: "", color: "", material: "", sku: "", price: "", stock: "0" };
 
-export function VariantsEditor({ name, defaultValue }: { name: string; defaultValue: VariantRow[] }) {
+/** A variant's own garment photograph for the virtual try-on: a small square to upload into, or to clear. */
+function GarmentImage({ value, onChange, label }: { value?: string; onChange: (src: string | undefined) => void; label: string }) {
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const upload = async (file: File) => {
+    setBusy(true);
+    const fd = new FormData();
+    fd.append("files", file);
+    const r = await uploadImages(fd);
+    setBusy(false);
+    if (r.ok && Array.isArray(r.data) && typeof r.data[0] === "string") onChange(r.data[0]);
+    else toast(r.message, false);
+  };
+  return (
+    <span className="flex items-center gap-1.5">
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        aria-label={value ? `Change the try-on image for ${label}` : `Add a try-on image for ${label}`}
+        className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-dashed border-world-text/25 bg-house-white/70 text-world-muted hover:border-world-text/50"
+      >
+        {busy ? (
+          <span className="size-3 animate-spin rounded-full border-2 border-world-text/20 border-t-world-text" />
+        ) : value ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a thumbnail
+          <img src={value} alt="" className="size-full object-contain" />
+        ) : (
+          <PlusIcon />
+        )}
+      </button>
+      {value && (
+        <button type="button" onClick={() => onChange(undefined)} aria-label={`Remove the try-on image for ${label}`} className="text-[0.74rem] text-world-muted hover:text-house-oxblood">
+          Clear
+        </button>
+      )}
+    </span>
+  );
+}
+
+export function VariantsEditor({ name, defaultValue, tryOn = false }: { name: string; defaultValue: VariantRow[]; /** Show each variant's try-on garment image */ tryOn?: boolean }) {
   const [rows, setRows] = useState<VariantRow[]>(defaultValue.length ? defaultValue : [{ ...blank, size: "One size" }]);
   const set = (i: number, k: keyof VariantRow, v: string) => setRows((was) => was.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   const cell = "min-h-10 w-full rounded-lg border border-world-text/12 bg-house-white/70 px-2.5 text-[0.88rem] outline-none focus:border-world-text";
   const sizes = ["XS", "S", "M", "L", "XL", "XXL"];
   // Most pieces need only a size and its stock; colour, material, a price of its own and SKU on request
   const [full, setFull] = useState(() => defaultValue.some((r) => r.color || r.material || r.sku || r.price));
-  const cols = full ? ["Size", "Colour", "Material", "SKU", "Price (₹)", "Stock", ""] : ["Size", "Stock", ""];
+  const cols = [...(full ? ["Size", "Colour", "Material", "SKU", "Price (₹)", "Stock"] : ["Size", "Stock"]), ...(tryOn ? ["Try-on image"] : []), ""];
 
   return (
     <div>
@@ -523,6 +563,11 @@ export function VariantsEditor({ name, defaultValue }: { name: string; defaultVa
                   </>
                 )}
                 <td className="w-20 p-1"><input aria-label="Stock" inputMode="numeric" value={r.stock} onChange={(e) => set(i, "stock", e.target.value)} className={cell} /></td>
+                {tryOn && (
+                  <td className="p-1">
+                    <GarmentImage value={r.tryOnImage} label={[r.size, r.color].filter(Boolean).join(" ") || `variant ${i + 1}`} onChange={(src) => setRows((was) => was.map((x, j) => (j === i ? { ...x, tryOnImage: src } : x)))} />
+                  </td>
+                )}
                 <td className="w-10 p-1 text-right">
                   <button type="button" onClick={() => setRows((was) => was.filter((_, j) => j !== i))} disabled={rows.length === 1} aria-label="Remove this variant" className="flex size-9 items-center justify-center rounded-full text-world-muted hover:text-house-oxblood disabled:opacity-30">
                     <TrashIcon />
@@ -548,7 +593,10 @@ export function VariantsEditor({ name, defaultValue }: { name: string; defaultVa
           {full ? "Fewer columns" : "Colour, material, price or SKU per size"}
         </button>
       </div>
-      <p className="mt-2 text-[0.78rem] text-world-muted">{full ? "Leave a price empty to use the product’s price. " : ""}Made-to-order pieces need no stock.</p>
+      <p className="mt-2 text-[0.78rem] text-world-muted">
+        {full ? "Leave a price empty to use the product’s price. " : ""}Made-to-order pieces need no stock.
+        {tryOn ? " Try-on image: the variant alone (flat-lay, ghost mannequin or a plain background); empty uses the first photograph." : ""}
+      </p>
     </div>
   );
 }

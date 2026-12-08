@@ -1,0 +1,97 @@
+{
+  "_about": "PLACEHOLDER garment measurements (cm), measured flat on the finished piece and doubled for girths. Swap in the atelier's real numbers. chest/waist/hip: girth of the garment; shoulder: seam to seam across the back; sleeve: shoulder seam to cuff (for the long-sleeved cut; shorter sleeves are scaled); length: from the high point of the shoulder (tops) or from the waist (bottoms). Rows smallest first; the middle row is the size the design is drawn on, so its length and sleeve set where the piece is meant to fall.",
+  "ease": {
+    "_about": "Ease the house intends at a regular fit: garment minus body, cm. The fit liked moves the girths' target (see preference).",
+    "top": { "chest": 10, "shoulder": 1, "waist": 10, "hip": 8, "sleeve": 1 },
+    "kurta": { "chest": 10, "shoulder": 1, "waist": 12, "hip": 12, "sleeve": 1 },
+    "blouse": { "chest": 4, "shoulder": 0, "waist": 4, "sleeve": 1 },
+    "dress": { "chest": 6, "shoulder": 1, "waist": 6, "hip": 10, "sleeve": 1 },
+    "bottom": { "waist": 2, "hip": 8 }
+  },
+  "preference": { "snug": -2, "regular": 0, "relaxed": 4 },
+  "answers": {
+    "_about": "PLACEHOLDER: cm the body-shape answers add to the estimate from height and weight. Average adds nothing. See lib/fit-map/README.md.",
+    "shoulders": { "narrow": { "shoulder": -2.5, "chest": -1 }, "average": {}, "broad": { "shoulder": 2.5, "chest": 1.5 } },
+    "stomach": { "flat": { "waist": -5 }, "average": {}, "rounded": { "waist": 5, "hip": 1 } },
+    "hips": { "straight": { "hip": -4 }, "average": {}, "curvy": { "hip": 4 } }
+  },
+  "tolerance": {
+    "_about": "cm either side of the target that still reads 'just right' (right), and beyond which it is too tight or too loose (far).",
+    "chest": { "right": 3, "far": 8 },
+    "waist": { "right": 3, "far": 8 },
+    "hip": { "right": 3, "far": 8 },
+    "shoulder": { "right": 1.5, "far": 3.5 },
+    "sleeve": { "right": 2, "far": 5 },
+    "length": { "right": 3, "far": 8 }
+  },
+  "charts": {
+    "women": {
+      "top": [
+        { "size": "XS", "chest": 90, "shoulder": 35, "waist": 72, "hip": 96, "sleeve": 56.5, "length": 62 },
+        { "size": "S", "chest": 94, "shoulder": 36, "waist": 76, "hip": 100, "sleeve": 57, "length": 63 },
+        { "size": "M", "chest": 99, "shoulder": 37.5, "waist": 81, "hip": 105, "sleeve": 58, "length": 64 },
+        { "size": "L", "chest": 105, "shoulder": 39, "waist": 87, "hip": 111, "sleeve": 58.5, "length": 65 },
+        { "size": "XL", "chest": 111, "shoulder": 40.5, "waist": 93, "hip": 117, "sleeve": 59, "length": 66 },
+        { "size": "XXL", "chest": 118, "shoulder": 42, "waist": 100, "hip": 124, "sleeve": 59.5, "length": 67 }
+      ],
+      "kurta": [
+        { "size": "XS", "chest": 90, "shoulder": 35, "waist": 74, "hip": 100, "sleeve": 56.5, "length": 104 },
+        { "size": "S", "chest": 94, "shoulder": 36, "waist": 78, "hip": 104, "sleeve": 57, "length": 105 },
+        { "size": "M", "chest": 99, "shoulder": 37.5, "waist": 83, "hip": 109, "sleeve": 58, "length": 106 },
+        { "size": "L", "chest": 105, "shoulder": 39, "waist": 89, "hip": 115, "sleeve": 58.5, "length": 107 },
+        { "size": "XL", "chest": 111, "shoulder": 40.5, "waist": 95, "hip": 121, "sleeve": 59, "length": 108 },
+        { "size": "XXL", "chest": 118, "shoulder": 42, "waist": 102, "hip": 128, "sleeve": 59.5, "length": 109 }
+      ],
+      "blouse": [
+        { "size": "XS", "chest": 84, "shoulder": 34.5, "waist": 66, "sleeve": 56.5, "length": 36 },
+        { "size": "S", "chest": 88, "shoulder": 35.5, "waist": 70, "sleeve": 57, "length": 37 },
+        { "size": "M", "chest": 93, "shoulder": 37, "waist": 75, "sleeve": 58, "length": 38 },
+        { "size": "L", "chest": 99, "shoulder": 38.5, "waist": 81, "sleeve": 58.5, "length": 39 },
+        { "size": "XL", "chest": 105, "shoulder": 40, "waist": 87, "sleeve": 59, "length": 40 },
+        { "size": "XXL", "chest": 112, "shoulder": 41.5, "waist": 94, "sleeve": 59.5, "length": 41 }
+      ],
+      "dress": [
+        { "size": "XS", "chest": 86, "shoulder": 35, "waist": 68, "hip": 98, "sleeve": 56.5, "length": 126 },
+        { "size": "S", "chest": 90, "shoulder": 36, "waist": 72, "hip": 102, "sleeve": 57, "length": 127 },
+        { "size": "M", "chest": 95, "shoulder": 37.5, "waist": 77, "hip": 107, "sleeve": 58, "length": 128 },
+        { "size": "L", "chest": 101, "shoulder": 39, "waist": 83, "hip": 113, "sleeve": 58.5, "length": 129 },
+        { "size": "XL", "chest": 107, "shoulder": 40.5, "waist": 89, "hip": 119, "sleeve": 59, "length": 130 },
+        { "size": "XXL", "chest": 114, "shoulder": 42, "waist": 96, "hip": 126, "sleeve": 59.5, "length": 131 }
+      ],
+      "bottom": [
+        { "size": "XS", "waist": 64, "hip": 96, "length": 91 },
+        { "size": "S", "waist": 68, "hip": 100, "length": 92 },
+        { "size": "M", "waist": 73, "hip": 105, "length": 93 },
+        { "size": "L", "waist": 79, "hip": 111, "length": 94 },
+        { "size": "XL", "waist": 85, "hip": 117, "length": 95 },
+        { "size": "XXL", "waist": 92, "hip": 124, "length": 96 }
+      ]
+    },
+    "men": {
+      "top": [
+        { "size": "XS", "chest": 96, "shoulder": 41, "waist": 82, "hip": 96, "sleeve": 61.5, "length": 71 },
+        { "size": "S", "chest": 101, "shoulder": 43, "waist": 87, "hip": 101, "sleeve": 62.5, "length": 72 },
+        { "size": "M", "chest": 107, "shoulder": 44.5, "waist": 93, "hip": 107, "sleeve": 63.5, "length": 74 },
+        { "size": "L", "chest": 113, "shoulder": 46, "waist": 99, "hip": 113, "sleeve": 64.5, "length": 75 },
+        { "size": "XL", "chest": 119, "shoulder": 47.5, "waist": 105, "hip": 119, "sleeve": 65, "length": 76 },
+        { "size": "XXL", "chest": 126, "shoulder": 49, "waist": 112, "hip": 126, "sleeve": 65.5, "length": 77 }
+      ],
+      "kurta": [
+        { "size": "XS", "chest": 96, "shoulder": 41, "waist": 84, "hip": 100, "sleeve": 61.5, "length": 100 },
+        { "size": "S", "chest": 101, "shoulder": 43, "waist": 89, "hip": 105, "sleeve": 62.5, "length": 101 },
+        { "size": "M", "chest": 107, "shoulder": 44.5, "waist": 95, "hip": 111, "sleeve": 63.5, "length": 103 },
+        { "size": "L", "chest": 113, "shoulder": 46, "waist": 101, "hip": 117, "sleeve": 64.5, "length": 104 },
+        { "size": "XL", "chest": 119, "shoulder": 47.5, "waist": 107, "hip": 123, "sleeve": 65, "length": 105 },
+        { "size": "XXL", "chest": 126, "shoulder": 49, "waist": 114, "hip": 130, "sleeve": 65.5, "length": 106 }
+      ],
+      "bottom": [
+        { "size": "XS", "waist": 74, "hip": 96, "length": 100 },
+        { "size": "S", "waist": 79, "hip": 101, "length": 101 },
+        { "size": "M", "waist": 85, "hip": 107, "length": 102 },
+        { "size": "L", "waist": 91, "hip": 113, "length": 103 },
+        { "size": "XL", "waist": 97, "hip": 119, "length": 104 },
+        { "size": "XXL", "waist": 104, "hip": 126, "length": 105 }
+      ]
+    }
+  }
+}

@@ -28,7 +28,14 @@ export type Collection = {
 
 export type Gender = "women" | "men" | "unisex";
 
-export type ProductVariant = { id: string; size?: string; colour?: string; available: boolean };
+export type ProductVariant = {
+  id: string;
+  size?: string;
+  colour?: string;
+  available: boolean;
+  /** Virtual try-on: this variant alone (flat-lay, ghost mannequin or plain background), where the house gave one. */
+  tryOnImage?: string;
+};
 
 /**
  * One photograph on a model stage. focusX / focusY (0–1, default 0.5 / 0.4): the point kept in place
@@ -89,6 +96,10 @@ export type Product = {
   customizable: boolean;
   /** What a client may choose beyond the size, and what made to measure adds (lib/personalise). */
   personalise?: Personalisation;
+  /** The size finder: the body measurements each size fits, and whether it is offered (lib/size-chart). */
+  sizeChart?: import("@/lib/size-engine").SizeChart;
+  /** Virtual try-on: offered on this piece unless switched off. */
+  tryOn?: { enabled: boolean };
 };
 
 export type Look = { id: string; name: string; productIds: string[]; campaignImage?: Media };
@@ -111,6 +122,8 @@ export type Professional = {
   type: ProfessionalType;
   name: string;
   photo?: Media;
+  /** Where the photograph sits in its frame (CSS object-position), for a photo whose face is not near the default; e.g. "50% 0%" for a tall full-length one. */
+  photoFocus?: string;
   intro: string;
   specialisations: string[];
   experienceYears: number;

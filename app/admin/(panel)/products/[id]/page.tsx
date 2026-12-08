@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db, readJson } from "@/lib/db";
 import type { Personalisation } from "@/lib/personalise";
+import type { SizeChart } from "@/lib/size-engine";
 import { requireAdmin } from "@/lib/admin/auth";
 import { ActionButton } from "@/components/admin/forms";
 import { CopyIcon, ExternalIcon, TrashIcon } from "@/components/admin/icons";
@@ -25,7 +26,7 @@ export default async function EditProduct({ params }: PageProps<"/admin/products
   const p = await db.product.findUnique({ where: { id: (await params).id }, include: { variants: { orderBy: { sortOrder: "asc" } } } });
   if (!p) notFound();
   const options = await productFormOptions();
-  const extra = readJson<{ customizable?: boolean; subtitle?: string; stylingTip?: string; highlights?: { title: string; body: string }[]; availability?: string; earlyOrder?: { open: boolean; soonestDays: number }; personalise?: Personalisation }>(p.extra, {});
+  const extra = readJson<{ customizable?: boolean; subtitle?: string; stylingTip?: string; highlights?: { title: string; body: string }[]; availability?: string; earlyOrder?: { open: boolean; soonestDays: number }; personalise?: Personalisation; sizeChart?: SizeChart; tryOn?: { enabled: boolean } }>(p.extra, {});
   return (
     <>
       <PageHeader
@@ -61,8 +62,8 @@ export default async function EditProduct({ params }: PageProps<"/admin/products
             images: readJson(p.images, []), relatedIds: readJson(p.relatedIds, []), customizable: extra.customizable ?? true,
             subtitle: extra.subtitle ?? "", stylingTip: extra.stylingTip ?? "", highlights: (extra.highlights ?? []).map((h) => (h.body ? `${h.title}: ${h.body}` : h.title)).join("\n"),
             availability: extra.availability ?? "", early: extra.earlyOrder ? (extra.earlyOrder.open ? "OPEN" : "PAUSED") : "NONE", earlySoonest: extra.earlyOrder?.soonestDays?.toString() ?? "",
-            personalise: extra.personalise?.options ?? [], sizeSurcharge: str(extra.personalise?.sizeSurcharge), sizeExtraDays: str(extra.personalise?.sizeExtraDays),
-            variants: p.variants.map((v) => ({ id: v.id, size: v.size ?? "", color: v.color ?? "", material: v.material ?? "", sku: v.sku ?? "", price: str(v.price), stock: String(v.stock) })),
+            personalise: extra.personalise?.options ?? [], sizeSurcharge: str(extra.personalise?.sizeSurcharge), sizeExtraDays: str(extra.personalise?.sizeExtraDays), sizeChart: extra.sizeChart ?? null, tryOn: extra.tryOn?.enabled !== false,
+            variants: p.variants.map((v) => ({ id: v.id, size: v.size ?? "", color: v.color ?? "", material: v.material ?? "", sku: v.sku ?? "", price: str(v.price), stock: String(v.stock), tryOnImage: v.tryOnImage ?? undefined })),
           }}
         />
       </PageBody>

@@ -15,6 +15,10 @@ import { track } from "@/lib/track";
 import { formatINR } from "@/lib/format";
 import { blockedBy, missingChoices, ruleProblems, unitPrice, type Picked } from "@/lib/personalise";
 import { useSize } from "./SizeChoice";
+import { SizeFinderButton, useSizeFinder } from "./size-finder/SizeFinder";
+import { SizeFinderModal } from "./size-finder/SizeFinderModal";
+import { TryOnButton } from "./try-on/TryOnButton";
+import { TryOnModal } from "./try-on/TryOnModal";
 
 /**
  * Size, quantity, then the two ways on: Buy now goes straight to the one-page checkout with just
@@ -31,6 +35,17 @@ export function PurchasePanel({ product }: { product: Product }) {
   const sizes = useRef<HTMLFieldSetElement>(null);
   const afterPanel = useRef<(() => void) | null>(null);
   const saved = useBag().measures;
+  // The size finder: open (and on which step), the size it recommends here, the ring drawn round a size it chose
+  const [finder, setFinder] = useState<1 | 4 | null>(null);
+  const finding = useSizeFinder(product);
+  const [ring, setRing] = useState<{ size: string; n: number } | null>(null);
+  const [tryingOn, setTryingOn] = useState(false);
+  const applyFound = (s: string) => {
+    setAsked(false);
+    setSize(s);
+    setFinder(null);
+    setRing((was) => ({ size: s, n: (was?.n ?? 0) + 1 }));
+  };
   const measures = measuresFor(product, saved);
 
   // The customizer's funnel: a piece that can be made to one's wish was seen; its panel was opened.
@@ -67,6 +82,7 @@ export function PurchasePanel({ product }: { product: Product }) {
   const buy = (s: string) => {
     if (!choicesReady()) return;
     if (customisable && (options || s === CUSTOM_SIZE)) track("BAG", product.slug);
+    if (finding.size && s === finding.size) track("SIZE_ADDED", product.slug);
     const q = new URLSearchParams({ buy: product.slug, size: s, qty: String(qty) });
     if (options) q.set("opt", JSON.stringify(options));
     router.push(`/checkout?${q}`);
@@ -74,6 +90,7 @@ export function PurchasePanel({ product }: { product: Product }) {
   const add = (s: string) => {
     if (!choicesReady()) return;
     if (customisable && (options || s === CUSTOM_SIZE)) track("BAG", product.slug);
+    if (finding.size && s === finding.size) track("SIZE_ADDED", product.slug);
     addToBag({ slug: product.slug, size: s, qty, measures: s === CUSTOM_SIZE ? (measures ?? undefined) : undefined, options });
   };
   const yours = unitPrice(product, size ?? "", options);
@@ -109,11 +126,12 @@ export function PurchasePanel({ product }: { product: Product }) {
         }
         else setSize(value);
       }}
-      className={`min-h-11 min-w-13 border px-4 text-[0.86rem] uppercase tracking-[0.08em] transition-colors duration-300 disabled:opacity-35 ${
+      className={`relative min-h-11 min-w-13 border px-4 text-[0.86rem] uppercase tracking-[0.08em] transition-colors duration-300 disabled:opacity-35 ${
         size === value ? "border-world-text bg-world-text text-world-bg" : "border-world-text/35 text-world-text hover:border-world-text"
       }`}
     >
       {value}
+      {ring?.size === value && <span key={ring.n} aria-hidden className="size-ring pointer-events-none absolute -inset-[5px] border border-house-gold-deep" />}
     </button>
   );
 
@@ -129,6 +147,10 @@ export function PurchasePanel({ product }: { product: Product }) {
         <div className="mt-4 flex flex-wrap gap-3">
           {product.variants.map((v) => v.size && sizeButton(v.size, v.available))}
           {product.customizable && sizeButton(CUSTOM_SIZE)}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <SizeFinderButton product={product} onOpen={setFinder} onApply={applyFound} />
+          <TryOnButton product={product} onOpen={() => setTryingOn(true)} />
         </div>
         <p id="size-note" role="status" className="mt-3 min-h-6 text-[0.86rem] leading-relaxed text-world-muted">
           {asked ? "Please choose a size." : size === CUSTOM_SIZE && measures ? writeMeasures(measures, product.gender) : ""}
@@ -156,6 +178,36 @@ export function PurchasePanel({ product }: { product: Product }) {
           setPicked((was) => ({ ...was, [id]: value }));
           if (value.trim()) setMissing((was) => was.filter((x) => x !== id));
         }}
+      />
+
+      <TryOnModal
+        product={product}
+        open={tryingOn}
+        onClose={() => setTryingOn(false)}
+        // The variant chosen on the page: the size picked (the first variant until then)
+        variant={product.variants.find((v) => v.size === size) ?? product.variants[0] ?? null}
+        size={finding.size && finding.available ? finding.size : size && size !== CUSTOM_SIZE ? size : null}
+        onAdd={(s) => {
+          setTryingOn(false);
+          applyFound(s);
+          add(s);
+        }}
+      />
+
+      <SizeFinderModal
+        product={product}
+        open={finder !== null}
+        start={finder ?? 1}
+        onClose={() => setFinder(null)}
+        onApply={applyFound}
+        onMadeToMeasure={
+          product.customizable
+            ? () => {
+                setFinder(null);
+                askCustom();
+              }
+            : undefined
+        }
       />
 
       {product.customizable && (
@@ -221,6 +273,14 @@ export function PurchasePanel({ product }: { product: Product }) {
           >
             Add to bag
           </button>
+          {finding.offered && (
+            <p className="text-center text-[0.84rem] text-world-muted">
+              Not sure about your size?{" "}
+              <button type="button" aria-haspopup="dialog" onClick={() => setFinder(1)} className="underline underline-offset-4 hover:text-world-text">
+                Get a personalised recommendation in 30 seconds.
+              </button>
+            </p>
+          )}
         </div>
       </div>
 
