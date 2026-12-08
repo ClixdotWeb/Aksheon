@@ -14,4 +14,9 @@ if [ ! -f /app/data/.seeded ]; then
   touch /app/data/.seeded
 fi
 
+# When ADMIN_EMAIL and ADMIN_PASSWORD are set (Coolify → Environment Variables), the Owner signs in with them
+if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
+  npx tsx scripts/set-owner-password.ts "$ADMIN_EMAIL" "$ADMIN_PASSWORD" || echo "Owner sign-in not changed (see above)"
+fi
+
 exec npm run start
