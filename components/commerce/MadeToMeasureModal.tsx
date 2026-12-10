@@ -26,7 +26,7 @@ import {
 } from "@/lib/measures";
 import { Media } from "@/components/ui/Media";
 import type { Product } from "@/lib/types";
-import { closestSize, HEIGHT_GUIDE, inRange, POSE_SIZE, SIZE_DEFAULTS, SIZE_GUIDES, SIZE_KEYS, type GuideId, type SizeKey } from "@/lib/made-to-measure";
+import { closestSize, inRange, modelFor, POSE_SIZE, SIZE_KEYS, type GuideId, type Model, type SizeKey } from "@/lib/made-to-measure";
 import { ModelTurnaround, type Turnaround } from "./ModelTurnaround";
 
 const HINTS: Record<MeasureId, string> = {
@@ -69,11 +69,11 @@ export type MadeToMeasureModalProps = {
 
 /**
  * Made to measure, sliding in over the piece as the bag does. Beside the form stands a model: choosing
- * a size turns her round and she lands on it (ModelTurnaround). The boxes show that size's own measures;
+ * a size turns her round and she lands on it (ModelTurnaround): a man for men's pieces, a woman for
+ * every other. The boxes show that size's own measures, for that model;
  * typing over any of them makes it a custom size. Or the customer asks for a fitting (a second step).
  * Custom sizes and fittings end on a review, from which the piece is ordered. Esc, the × or a click
- * outside leaves. Every piece shows the same model,
- * until there is one for men.
+ * outside leaves.
  * World: the house. Motion: the turn is the one signature; everything else fades.
  * TODO: send the fitting request with the order (lib/booking.ts) once it is connected.
  * TODO: keep measures with the account (CLAUDE.md §7, saved measurements) once accounts are connected.
@@ -98,6 +98,7 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
   const ids = measuresNeeded(product);
   // The sizes measure a woman: a man gives all his own measures, and none is filled in for him.
   const men = product.gender === "men";
+  const [model] = useState(() => modelFor(product.gender));
   const isCut = (s: SizeKey) => product.variants.some((v) => v.size === s && v.available);
 
   const [step, setStep] = useState<Step>("measure");
@@ -114,14 +115,14 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
   const [before] = useState<Cm>(() => Object.fromEntries(ids.flatMap((id) => (saved?.by === "self" && saved.cm[id] !== undefined ? [[id, saved.cm[id]]] : []))));
   const [opening] = useState<SizeKey>(() => {
     const chosen = SIZE_KEYS.find((s) => s === size) ?? "M";
-    return closestSize(before, chosen) ?? chosen;
+    return closestSize(before, chosen, model.defaults) ?? chosen;
   });
   const [selected, setSelected] = useState<Selected>(Object.keys(before).length ? "custom" : opening);
   /** The standard size whose measures the empty boxes show. */
   const [base, setBase] = useState<SizeKey>(opening);
   /** The size the model's body is, for the guides. */
   const [body, setBody] = useState<SizeKey>(opening);
-  const model = useRef<Turnaround>(null);
+  const turnaround = useRef<Turnaround>(null);
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const turnOwed = useRef(false); // custom was just begun: she turns even if she lands on the same size
   const [typed, setTyped] = useState<Record<string, string>>(() => written(before, saved?.unit ?? "cm"));
@@ -170,7 +171,7 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
 
   const valueOf = (id: MeasureId, boxes = typed) => exact[id] ?? read(boxes, id, unit);
   const given: Cm = Object.fromEntries(ids.flatMap((id) => (valueOf(id) === null ? [] : [[id, valueOf(id)]])));
-  const closest = selected === "custom" ? closestSize(given, base) : null;
+  const closest = selected === "custom" ? closestSize(given, base, model.defaults) : null;
 
   const pick = (to: Selected) => {
     if (to === selected) return;
@@ -178,12 +179,12 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
     turnOwed.current = false;
     setErrors({});
     setSelected(to);
-    if (to === "custom") return model.current?.turnTo(base, true);
+    if (to === "custom") return turnaround.current?.turnTo(base, true);
     setBase(to);
     setTyped({});
     setExact({});
     // From custom she may already be this size: choosing it still turns her.
-    model.current?.turnTo(to, selected === "custom");
+    turnaround.current?.turnTo(to, selected === "custom");
   };
   const onSizeKey = (e: KeyboardEvent) => {
     const by = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
@@ -221,9 +222,9 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
     }
     clearTimeout(typing.current);
     typing.current = setTimeout(() => {
-      const to = closestSize(cm, base);
+      const to = closestSize(cm, base, model.defaults);
       if (!to) return;
-      model.current?.turnTo(to, turnOwed.current);
+      turnaround.current?.turnTo(to, turnOwed.current);
       turnOwed.current = false;
     }, TYPING);
   };
@@ -258,7 +259,7 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
       const [min, max] = RANGE[id];
       if (n === undefined) {
         if (men || (none && id === ids[0])) wrong[id] = "Please add this measure";
-        else custom[id] = fromCm(SIZE_DEFAULTS[base][id], unit);
+        else custom[id] = fromCm(model.defaults[base][id], unit);
       } else if (!inRange(id, n)) wrong[id] = `Between ${Math.ceil(fromCm(min, unit))} and ${Math.floor(fromCm(max, unit))} ${unit}`;
       else custom[id] = fromCm(n, unit);
     }
@@ -296,7 +297,7 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
         aria-describedby={`mm-${id}-note`}
         inputMode="decimal"
         autoComplete="off"
-        placeholder={String(fromCm(SIZE_DEFAULTS[base][id], unit))}
+        placeholder={String(fromCm(model.defaults[base][id], unit))}
         value={typed[id] ?? ""}
         onChange={(e) => type(id, e.target.value)}
         onFocus={() => setActive(id)}
@@ -371,13 +372,13 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
               })}
             </div>
             <div className="relative mt-5 h-[var(--figure)] max-w-full lg:mt-3" style={{ aspectRatio: `${POSE_SIZE.width} / ${POSE_SIZE.height}` }}>
-              <ModelTurnaround ref={model} initial={opening} onSizeShown={setBody} label={`Model in a long cocoa halter dress, size ${body}`} />
+              <ModelTurnaround ref={turnaround} model={model} initial={opening} onSizeShown={setBody} label={`Model in ${model.wearing}, size ${body}`} />
               <span aria-hidden className="pointer-events-none absolute left-1/2 top-[96.2%] h-[3.4%] w-[58%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--house-umber-deep)_32%,transparent),transparent)] mix-blend-multiply" />
-              <Guides size={body} gender={product.gender} ids={ids} active={step === "measure" && by === "self" ? active : null} />
+              <Guides model={model} size={body} gender={product.gender} ids={ids} active={step === "measure" && by === "self" ? active : null} />
               {/* Sits just under her feet, taking no room from the figure */}
               <p aria-hidden className="label-caps pointer-events-none absolute left-1/2 top-[calc(100%+0.25rem)] z-10 flex -translate-x-1/2 items-center gap-2.5 whitespace-nowrap text-[0.58rem] !tracking-[0.28em] text-measure-ink/70">
                 <span className="size-[5px] rotate-45 bg-measure-gold" />
-                Tap the model to view her side and back
+                Tap the model to view {model.pronoun === "him" ? "his" : "her"} side and back
                 <span className="size-[5px] rotate-45 bg-measure-gold" />
               </p>
             </div>
@@ -649,15 +650,15 @@ function Panel({ product, qty = 1, size, onClose, onContinue, onFitting, onBuy, 
 }
 
 /** The gold lines over the model: one for each measure, the one being typed in full. */
-function Guides({ size, gender, ids, active }: { size: SizeKey; gender: Product["gender"]; ids: MeasureId[]; active: MeasureId | null }) {
+function Guides({ model, size, gender, ids, active }: { model: Model; size: SizeKey; gender: Product["gender"]; ids: MeasureId[]; active: MeasureId | null }) {
   const state = (on: boolean) => `transition-opacity duration-500 ${active === null || on ? "opacity-100" : "opacity-20"}`;
   const move = "transition-transform duration-300 ease-[ease] motion-reduce:transition-none";
-  const tall = HEIGHT_GUIDE[size];
+  const tall = model.height[size];
   const name = "label-caps text-[0.58rem] !tracking-[0.2em] text-house-umber-deep lg:text-[0.62rem] lg:!tracking-[0.26em]";
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 z-[3]">
       {GUIDE_IDS.filter((id) => ids.includes(id)).map((id) => {
-        const { x, y } = SIZE_GUIDES[size][id];
+        const { x, y } = model.guides[size][id];
         return (
           // As tall as the photograph, so moving it by a % moves the line by that much of her.
           <div key={id} data-guide={id} className={`absolute inset-0 ${move}`} style={{ transform: `translateY(${y}%)` }}>

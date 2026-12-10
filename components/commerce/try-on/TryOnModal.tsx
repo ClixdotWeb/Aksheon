@@ -419,7 +419,7 @@ function Result({
             Add to bag in size {size}
           </button>
         ) : (
-          <p className="text-center text-[0.84rem] text-house-ink/65">Choose your size on the page, or use “Find my ideal size”, to add it to your bag.</p>
+          <p className="text-center text-[0.84rem] text-house-ink/65">Choose your size on the page to add it to your bag.</p>
         )}
         <div className="flex gap-2.5">
           <a href={image} download="aksheon-try-on.jpg" className="flex min-h-11 flex-1 items-center justify-center rounded-[12px] border border-house-ink/20 bg-house-white text-[0.88rem] font-medium hover:border-house-ink/50">
