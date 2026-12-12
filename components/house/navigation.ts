@@ -17,6 +17,7 @@ export function isActive(item: NavItem, path: string | null): boolean {
 }
 
 export const NAV_SECONDARY: NavItem[] = [
+  { label: "The Founder", href: "/maison" },
   { label: "Journal", href: "/journal" },
   { label: "Ateliers", href: "/stores" },
   { label: "Contact", href: "/contact" },

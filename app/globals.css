@@ -162,6 +162,17 @@
   --animate-rise: rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-settle: settle 3s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-turn: turn 48s linear infinite;
+  /* A coming-soon world: a spark of light that crosses its rule, again and again (the logo's arc) */
+  --animate-glint: glint 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+
+  @keyframes glint {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
 
   @keyframes turn {
     to {

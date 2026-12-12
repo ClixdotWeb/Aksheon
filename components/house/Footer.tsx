@@ -21,6 +21,7 @@ const columns = [
   {
     title: "The House",
     links: [
+      { href: "/maison", label: "The Founder" },
       { href: "/journal", label: "Journal" },
       { href: "/stores", label: "Ateliers" },
       { href: "/contact", label: "Contact" },

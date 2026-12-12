@@ -21,9 +21,9 @@ export default async function StylingPage() {
   return (
     <>
       {/* ── STYLING ── */}
-      <EditorialBand cloth="earth-wool-coat" clothClass="object-[50%_78%] max-md:origin-[50%_96%] max-md:scale-[2.2]" portrait="fit-pantsuit" portraitClass="object-[50%_30%]" title="Personal styling and makeup" />
+      <EditorialBand cloth="earth-wool-coat" clothClass="object-[50%_78%] max-md:origin-[50%_96%] max-md:scale-[2.2]" portrait="fit-pantsuit" portraitClass="object-[50%_30%]" title="The House of Style" />
       <EditorialIntro
-        title="A Private Salon"
+        title="Dressed for Who You Are"
         paragraphs={[
           "Your personal fashion destination: a stylist on a call or at your event, and a makeup artist to finish the look.",
           "Every appointment begins with who you are and where you are going. The pieces follow.",

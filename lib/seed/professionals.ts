@@ -78,4 +78,23 @@ export const professionals: Professional[] = [
     reviews: [],
     languages: ["English", "Malayalam", "Hindi", "Tamil"],
   },
+  {
+    id: "pro_shravan_vishwakarma",
+    slug: "shravan-vishwakarma",
+    type: "stylist",
+    name: "Shravan Vishwakarma",
+    photo: { src: "/assets/stylists/makeup-artist-portrait.jpg", alt: "Shravan Vishwakarma, makeup artist, with short dark hair, smiling, in a burgundy printed T-shirt, against a pale grey wall" },
+    intro:
+      "I am a professional Makeup Artist with over 15 years of experience in the beauty and entertainment industry. My expertise includes celebrity makeup, bridal makeup, fashion shoots, television, films, and creative looks. I am passionate about enhancing natural beauty through creativity, precision, and attention to detail. My aim is to deliver excellence, elegance, and perfection in every look I create.",
+    specialisations: ["Makeup"],
+    experienceYears: 15,
+    experience: "15+ years",
+    portfolio: [],
+    cities: [],
+    serviceLocations: [],
+    startingFee: null,
+    reviews: [],
+    languages: ["Hindi", "English"],
+    highlights: ["Celebrity makeup", "Bridal makeup", "Fashion shoots", "Television", "Films", "Creative looks"],
+  },
 ];

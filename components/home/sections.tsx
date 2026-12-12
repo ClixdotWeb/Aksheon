@@ -7,7 +7,7 @@ import { formatINR } from "@/lib/format";
 import { Signature } from "@/components/house/Signature";
 import { CATEGORIES } from "@/lib/categories";
 import { Reveal } from "@/components/motion/Reveal";
-import designerPhoto from "@/public/assets/collections/collection-banner/akshtn.jpg";
+import designerPhoto from "@/public/assets/founder/akshat-nair-velvet.jpg";
 import { SplitText } from "@/components/motion/SplitText";
 
 /** One vertical rhythm for every home section: equal padding above and below. */
@@ -132,40 +132,45 @@ export function Designer() {
   return (
     <section className={space}>
       <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-        {/* The atelier stands in until a real portrait of Akshat Nair is supplied. */}
-        <Media
-          label="The designer in the atelier"
-          src={{ src: designerPhoto.src, alt: "A designer in black, seated beside a sculptural white gown on a dress form, studying a fashion sketch, with more sketches spread across the floor" }}
-          sizes="(min-width: 1024px) 50vw, 100vw"
-          className="aspect-[4/5]"
-        />
+        {/* The portrait is a way in too: it opens his story */}
+        <Link href="/maison" aria-label="Akshat Nair, discover his story" className="group block overflow-hidden">
+          <Media
+            label="Akshat Nair"
+            src={{ src: designerPhoto.src, alt: "Akshat Nair, seated in a brown leather chair, hand at his chin, in a midnight-blue velvet bandhgala embroidered with paisley and sequins" }}
+            position="top"
+            sizes="(min-width: 1024px) 50vw, 100vw"
+            className="aspect-[4/5] transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+          />
+        </Link>
         <div className="flex flex-col gap-7">
-          <p className="label-caps text-world-accent">The Designer</p>
+          <p className="label-caps text-world-accent">The Founder</p>
           <Reveal>
             <h2 className="heading-caps text-[clamp(2rem,4vw,3.25rem)] text-world-text">
               <SplitText text="Akshat Nair" />
             </h2>
           </Reveal>
-          {/* TODO: have the client confirm or replace these words with Akshat Nair's own (CLAUDE.md §12). */}
+          {/* His own words (the founder's story, in full, is at /maison) */}
           <div className="flex flex-col gap-5 text-[1.02rem] leading-[1.8] text-world-muted">
-            <p>
-              Every piece begins as a drawing on Akshat Nair&apos;s table, before a thread is chosen. The work starts from India&apos;s own cloth (kasavu ivory, gold zari, handloom
-              silk) and with the patience of the craftspeople who weave and embroider it.
+            <p className="font-display text-[1.45rem] font-light italic leading-snug text-world-text">
+              &ldquo;Every vision begins with a dream, but it takes passion, perseverance and purpose to transform that dream into something meaningful.&rdquo;
             </p>
             <p>
-              From that ground Akshat Nair has built a house of five worlds: the ceremony of The Couture, the ease of The Fit, the quiet of The Earth, the colour of The
-              Art and the precision of The Future. Each has its own way of dressing; every piece is finished by hand in the atelier.
+              Founder and Creative Director of Akshéon, Akshat Nair has worked across the film industry, garment export houses and luxury retail. He built the house on one
+              belief: that every individual deserves a style that reflects who they are.
             </p>
           </div>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 border-t border-world-border pt-6">
-            {["Five worlds", "Drawn by hand", "Finished in the atelier"].map((t) => (
+            {["Cinema", "Garment export", "Luxury retail"].map((t) => (
               <li key={t} className="label-caps flex items-center gap-3 text-[0.64rem] text-world-text">
                 <span aria-hidden className="block size-[6px] rotate-45 border border-world-accent" />
                 {t}
               </li>
             ))}
           </ul>
-          <Signature />
+          <div className="flex flex-wrap items-center gap-x-10 gap-y-6 pt-2">
+            <ButtonLink href="/maison">Discover his story</ButtonLink>
+            <Signature />
+          </div>
         </div>
       </Container>
     </section>
