@@ -164,6 +164,36 @@
   --animate-turn: turn 48s linear infinite;
   /* A coming-soon world: a spark of light that crosses its rule, again and again (the logo's arc) */
   --animate-glint: glint 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  /* The Maison's opening: a gold line is drawn down the middle, and the portrait parts open from it
+     to both edges, like curtains; the line fades once it is open */
+  --animate-part-open: part-open 1.6s cubic-bezier(0.76, 0, 0.24, 1) 0.45s both;
+  --animate-seam: seam 2.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes part-open {
+    from {
+      clip-path: inset(0 50% 0 50%);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes seam {
+    0% {
+      transform: scaleY(0);
+      opacity: 1;
+    }
+    30% {
+      transform: none;
+      opacity: 1;
+    }
+    85% {
+      opacity: 0;
+    }
+    100% {
+      transform: none;
+      opacity: 0;
+    }
+  }
 
   @keyframes glint {
     from {
