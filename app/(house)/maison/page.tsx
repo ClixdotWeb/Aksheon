@@ -3,6 +3,7 @@ import { ButtonLink, Container } from "@/components/ui/Section";
 import { Reveal } from "@/components/motion/Reveal";
 import { SplitText } from "@/components/motion/SplitText";
 import { JourneyPath } from "@/components/house/JourneyPath";
+import { ArrowIcon, InstagramIcon, LinkedInIcon, MailIcon } from "@/components/ui/Icons";
 import mono from "@/public/assets/founder/akshat-nair-mono.jpg";
 import full from "@/public/assets/founder/akshat-nair-full.jpg";
 
@@ -21,6 +22,26 @@ function Ornament({ className = "" }: { className?: string }) {
     </span>
   );
 }
+
+/** Where to find Akshat Nair (links as he gave them, without their tracking). */
+const ELSEWHERE = [
+  { label: "Instagram", handle: "@akshat.nair_", line: "The atelier, day by day", href: "https://www.instagram.com/akshat.nair_/", Icon: InstagramIcon },
+  { label: "LinkedIn", handle: "Akshat Nair", line: "The journey, in full", href: "https://www.linkedin.com/in/akshat-nair-835587360", Icon: LinkedInIcon },
+  { label: "Write to him", handle: "theakshat.nair@gmail.com", line: "For collaborations and the press", href: "mailto:theakshat.nair@gmail.com", Icon: MailIcon },
+];
+
+/** For search engines: who he is, and where else he is (Person, with sameAs). */
+const PERSON = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Akshat Nair",
+  jobTitle: "Founder & Creative Director",
+  worksFor: { "@type": "Organization", name: "Akshéon" },
+  email: "mailto:theakshat.nair@gmail.com",
+  sameAs: [ELSEWHERE[0].href, ELSEWHERE[1].href],
+};
+
+const FULL_ALT = "Akshat Nair, full length, walking towards the camera in a midnight-blue embroidered velvet bandhgala and black trousers, hands in his pockets";
 
 const JOURNEY = [
   { title: "Cinema", line: "Where a garment tells the story.", body: "The intricacies of costume creation, where a garment has to tell a story before a word is spoken." },
@@ -118,14 +139,6 @@ export default function MaisonPage() {
           <div className="mx-auto mt-14 max-w-6xl md:mt-28">
             <JourneyPath steps={JOURNEY} />
           </div>
-
-          <Reveal className="mx-auto mt-16 max-w-3xl text-center md:mt-24">
-            <Ornament className="rv-rise justify-center text-world-accent" />
-            <p className="rv-rise mt-8 font-display text-[clamp(1.35rem,2.6vw,2.15rem)] md:mt-10 font-light italic leading-snug text-world-text [--rv-delay:120ms]">
-              With a vision that extends beyond conventional fashion, Akshat aspired to create something of his own — a platform where creativity meets individuality,
-              craftsmanship meets innovation, and fashion becomes a personal expression rather than simply a trend.
-            </p>
-          </Reveal>
         </Container>
       </section>
 
@@ -156,12 +169,19 @@ export default function MaisonPage() {
               As Founder and Creative Director, Akshat sees Akshéon as more than a fashion label: a creative house where contemporary aesthetics, refined craftsmanship and
               personalised experiences meet, and individuality takes centre stage.
             </p>
+            {/* Phones: the full-length portrait here, between his words and his belief (on larger screens it stands beside them) */}
+            <div className="rv-rise relative mx-auto mt-12 w-[88%] max-w-md [--rv-delay:250ms] md:hidden">
+              <span aria-hidden className="absolute -inset-4 border border-world-accent/40" />
+              <div className="relative aspect-[4/7] overflow-hidden bg-world-surface">
+                <Image src={full} alt={FULL_ALT} fill placeholder="blur" sizes="90vw" className="object-cover object-[50%_30%]" />
+              </div>
+            </div>
             <p className="rv-rise mt-8 max-w-2xl text-[1.05rem] leading-[1.85] text-world-muted [--rv-delay:200ms] max-md:hidden">
               As its Founder and Creative Director, Akshat envisions Akshéon as more than a fashion label. It is a creative house built around the belief that every individual
               deserves a style that reflects who they are. Bringing together contemporary aesthetics, refined craftsmanship, thoughtful detailing and personalised experiences, he
               aims to create a space where design has meaning and individuality takes centre stage.
             </p>
-            <blockquote className="rv-rise mt-10 border-l border-world-accent pl-6 font-display text-[clamp(1.45rem,2.8vw,2.4rem)] md:mt-12 md:pl-8 font-light italic leading-snug text-world-text [--rv-delay:300ms]">
+            <blockquote className="rv-rise mt-14 border-l border-world-accent pl-6 font-display text-[clamp(1.45rem,2.8vw,2.4rem)] md:mt-12 md:pl-8 font-light italic leading-snug text-world-text [--rv-delay:300ms]">
               Every individual deserves a style that reflects who they are.
             </blockquote>
             <div className="rv-rise mt-10 flex flex-col gap-3 border-t border-world-border pt-10 sm:flex-row sm:flex-wrap md:mt-12 [--rv-delay:400ms]">
@@ -171,13 +191,13 @@ export default function MaisonPage() {
               </ButtonLink>
             </div>
           </Reveal>
-          <Reveal className="relative mx-auto w-[88%] max-w-md sm:w-full">
+          <Reveal className="relative mx-auto w-[88%] max-w-md max-md:hidden sm:w-full">
             {/* A gilded hairline frame, set off the photograph */}
             <span aria-hidden className="absolute -inset-4 border border-world-accent/40 md:-inset-6" />
             <div className="rv-card relative aspect-[4/7] overflow-hidden bg-world-surface">
               <Image
                 src={full}
-                alt="Akshat Nair, full length, walking towards the camera in a midnight-blue embroidered velvet bandhgala and black trousers, hands in his pockets"
+                alt={FULL_ALT}
                 fill
                 placeholder="blur"
                 sizes="(min-width: 1024px) 30vw, 90vw"
@@ -188,6 +208,50 @@ export default function MaisonPage() {
         </Container>
       </section>
 
+      {/* ── V. In conversation: where to find him. On the page's ivory, after the black of the beginning: three doors,
+          each with its mark, its name and its handle; the arrow leans in on hover. ── */}
+      <section aria-labelledby="elsewhere" className="border-t border-world-border py-16 md:py-36">
+        <Container>
+          <Reveal className="mx-auto flex max-w-3xl flex-col items-center text-center">
+            <p className="rv-rise label-caps text-[0.68rem] text-world-accent">In Conversation</p>
+            <h2 id="elsewhere" className="rv-rise heading-caps mt-6 text-[clamp(2rem,4vw,3.4rem)] leading-[1.08] text-world-text [--rv-delay:100ms]">
+              Follow the journey
+            </h2>
+            <p className="rv-rise mt-6 max-w-xl text-[1rem] leading-[1.8] text-world-muted [--rv-delay:200ms]">
+              Sketches, fittings and the making of each collection, shared by Akshat himself. For collaborations, the press, or simply to say hello, write to him directly.
+            </p>
+            <Ornament className="rv-rise mt-10 text-world-accent [--rv-delay:300ms]" />
+          </Reveal>
+
+          <Reveal className="mx-auto mt-14 max-w-5xl md:mt-20">
+            <ul className="grid border-y border-world-border md:grid-cols-3">
+              {ELSEWHERE.map(({ label, handle, line, href, Icon }, i) => (
+                <li key={label} className="rv-rise border-world-border max-md:[&:not(:first-child)]:border-t md:[&:not(:first-child)]:border-l" style={{ ["--rv-delay" as string]: `${i * 120}ms` }}>
+                  <a
+                    href={href}
+                    {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer me" } : {})}
+                    className="group flex h-full items-center gap-5 px-2 py-8 outline-none transition-colors duration-500 hover:bg-world-surface focus-visible:bg-world-surface md:flex-col md:items-center md:gap-0 md:px-8 md:py-14 md:text-center"
+                  >
+                    <span className="flex size-14 shrink-0 items-center justify-center rounded-full border border-world-accent/50 text-[1.3rem] text-world-accent transition-colors duration-500 group-hover:border-world-text group-hover:bg-world-text group-hover:text-world-bg md:size-16 md:text-[1.45rem]">
+                      <Icon />
+                    </span>
+                    <span className="min-w-0 flex-1 md:mt-7 md:flex-none">
+                      <span className="label-caps block text-[0.6rem] text-world-accent">{label}</span>
+                      <span className="mt-2 block break-words font-display text-[clamp(1.2rem,2vw,1.55rem)] font-light leading-snug text-world-text">{handle}</span>
+                      <span className="mt-1.5 block text-[0.88rem] text-world-muted">{line}</span>
+                    </span>
+                    <span aria-hidden className="shrink-0 text-[1.1rem] text-world-accent transition-transform duration-500 group-hover:translate-x-1.5 md:mt-8">
+                      <ArrowIcon />
+                    </span>
+                    {href.startsWith("http") && <span className="sr-only"> (opens in a new tab)</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
+        </Container>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON) }} />
+      </section>
     </>
   );
 }

@@ -60,8 +60,8 @@ export default async function StylingPage() {
             body: "Bridal, HD and airbrush, editorial and evening artists, booked with your look.",
             photo: { src: artistAtWork.src, alt: "A makeup artist with long dark hair sweeping highlighter across a model's cheek, against a white studio wall" },
             photoClass: "object-[50%_45%]",
-            href: "#makeup",
-            cta: "Discover makeup",
+            href: "/the-style/makeup-artist",
+            cta: "Reserve your artist",
           },
         ]}
       />
@@ -71,16 +71,18 @@ export default async function StylingPage() {
           <SectionHeading eyebrow="Styling" title="How a Booking Unfolds" intro={`For ${occasions.slice(0, -1).join(", ")} and ${occasions.at(-1)}.`} />
           <SalonSteps
             steps={[
-              { title: "Your occasion", body: "Tell us the event, the date and the city." },
-              { title: "Choose a stylist", body: "Browse portfolios, specialities and calendars." },
-              { title: "Date & quote", body: "Hold a date and receive the stylist's quote." },
-              { title: "Confirm", body: "Confirm the booking with an advance or in full." },
-              { title: "Your edit", body: "Your looks, curated and ready to wear." },
+              { title: "Your occasion", body: "Tell us the event, the date and the city.", href: "/the-style/personal-stylist" },
+              { title: "Choose a stylist", body: "Browse portfolios, specialities and calendars.", href: "#stylists" },
+              { title: "Date & quote", body: "Hold a date and receive the stylist's quote.", href: "/the-style/personal-stylist" },
+              { title: "Confirm", body: "Confirm the booking with an advance or in full.", href: "/account/appointments" },
+              { title: "Your edit", body: "Your looks, curated and ready to wear.", href: "/the-style/consultation" },
             ]}
+            action={{ href: "/the-style/personal-stylist", label: "Reserve your stylist" }}
+            secondary={{ href: "/account/appointments", label: "Find a booking" }}
           />
           {/* The house's stylists, or a line until the first is published */}
           {stylists.length > 0 && (
-            <div className="mt-24">
+            <div id="stylists" className="mt-24 scroll-mt-28">
               <SectionHeading eyebrow="The house's stylists" title={stylists.length === 1 ? "Meet Your Stylist" : "Meet Your Stylists"} />
               <div className="mt-14 flex flex-col gap-24 md:mt-16">
                 {stylists.map((p, i) => (
@@ -113,7 +115,7 @@ export default async function StylingPage() {
         ]}
         photo="makeup-blush"
         around="Akshéon · Makeup"
-        primary={{ href: "/contact?about=makeup", label: "Reserve your artist" }}
+        primary={{ href: "/the-style/makeup-artist", label: "Reserve your artist" }}
       />
       <EditorialRow
         label="The specialities"
@@ -130,11 +132,13 @@ export default async function StylingPage() {
           <SectionHeading eyebrow="Makeup" title="From Trial to the Day" />
           <SalonSteps
             steps={[
-              { title: "Your look", body: "Share the pieces you will wear and the occasion." },
-              { title: "Choose an artist", body: "Browse portfolios, packages and cities served." },
-              { title: "A trial", body: "Meet your artist before the day, to settle the look." },
-              { title: "The day", body: "Your artist arrives at your home, venue or hotel." },
+              { title: "Your look", body: "Share the pieces you will wear and the occasion.", href: "/the-style/makeup-artist" },
+              { title: "Choose an artist", body: "Browse portfolios, packages and cities served.", href: "/the-style/makeup-artist" },
+              { title: "A trial", body: "Meet your artist before the day, to settle the look.", href: "/the-style/makeup-artist" },
+              { title: "The day", body: "Your artist arrives at your home, venue or hotel.", href: "/the-style/makeup-artist" },
             ]}
+            action={{ href: "/the-style/makeup-artist", label: "Reserve your artist" }}
+            secondary={{ href: "/account/appointments", label: "Find a booking" }}
           />
         </Container>
       </section>
@@ -143,7 +147,7 @@ export default async function StylingPage() {
         eyebrow="For weddings & photoshoots"
         title="Stylist and Makeup, Together"
         body="One appointment for the whole look: your stylist and your makeup artist, working from the same pieces."
-        primary={{ href: "/contact", label: "Request an appointment" }}
+        primary={{ href: "/the-style/personal-stylist?both=1", label: "Request an appointment" }}
         secondary={{ href: "/the-style/consultation", label: "Begin with a consultation" }}
       />
     </>

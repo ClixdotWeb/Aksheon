@@ -9,6 +9,11 @@ import { money, orderNo } from "@/lib/admin/format";
 import { checkPicked, describePicked, unitPrice, type Picked } from "@/lib/personalise";
 import { couponDiscount, couponSummary, type CouponLike } from "@/lib/marketing";
 import { quote, type DeliveryLine, type Zone } from "@/lib/delivery";
+import { randomBytes } from "node:crypto";
+import { refresh } from "next/cache";
+import { getAllProfessionals } from "@/lib/cms";
+import { doesMakeup, doesStyling, EVENT_BUDGETS, EVENT_KINDS, EVENTS, isBookableDate, LOCATIONS, type EventKind } from "@/lib/event-booking";
+import { BUDGETS, CONSULTATION_MODES, consultationSlots, indiaZone, isTimeZone, OCCASIONS, SESSION_MINUTES, SIZES, writeSlot } from "@/lib/consultation";
 
 // What the shop sends to the house: orders (with made-to-measure pieces), appointment requests and
 // newsletter sign-ups. Everything is checked again here, never taken on trust from the page: prices
@@ -293,6 +298,156 @@ export async function requestAppointment(form: FormData): Promise<Answer> {
   } catch (e) {
     console.error("[shop] appointment", e);
     return { ok: false, message: "Your request could not be sent. Please try again in a moment." };
+  }
+}
+
+// ── Online consultations (The Style) ─────────────────────────────────────────
+
+/**
+ * Books an online consultation. The slot must be one the house offers and still free; the brief is
+ * bounded. The booking waits for the house to confirm it (Admin → Enquiries → Consultations).
+ * TODO: take the consultation fee here once a payment gateway and the fee are settled (CLAUDE.md §12).
+ */
+export async function bookConsultation(form: FormData): Promise<Answer> {
+  try {
+    const startsAt = clean(form.get("slot"), 40);
+    const mode = clean(form.get("mode"), 10);
+    const timeZone = indiaZone(clean(form.get("timeZone"), 60) || "Asia/Kolkata");
+    const name = clean(form.get("name"), 120);
+    const email = clean(form.get("email"), 160).toLowerCase();
+    const phone = clean(form.get("phone"), 20);
+    const occasion = clean(form.get("occasion"), 60);
+    const eventDate = clean(form.get("eventDate"), 10);
+    const budget = clean(form.get("budget"), 60);
+    const size = clean(form.get("size"), 30);
+    const preferences = clean(form.get("preferences"), 2000);
+    const references = clean(form.get("references"), 1000);
+    const followUpOf = clean(form.get("followUpOf"), 20);
+
+    if (!consultationSlots().includes(startsAt)) return { ok: false, message: "Please choose one of the times shown.", field: "slot" };
+    if (!CONSULTATION_MODES.some((m) => m.id === mode)) return { ok: false, message: "Please choose a video or a phone call.", field: "mode" };
+    if (!isTimeZone(timeZone)) return { ok: false, message: "That time zone is not one we know.", field: "timeZone" };
+    if (!(OCCASIONS as readonly string[]).includes(occasion)) return { ok: false, message: "Please tell us the occasion.", field: "occasion" };
+    if (eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return { ok: false, message: "That date does not look right.", field: "eventDate" };
+    if (budget && !(BUDGETS as readonly string[]).includes(budget)) return { ok: false, message: "Please choose a budget from the list.", field: "budget" };
+    if (size && !(SIZES as readonly string[]).includes(size)) return { ok: false, message: "Please choose a size from the list.", field: "size" };
+    if (!name) return { ok: false, message: "Please give your name.", field: "name" };
+    if (!EMAIL.test(email)) return { ok: false, message: "Please give an email address we can write to.", field: "email" };
+    if (mode === "PHONE" && !phone) return { ok: false, message: "Please give the number your stylist should call.", field: "phone" };
+    if (phone && !PHONE.test(phone)) return { ok: false, message: "That phone number does not look right.", field: "phone" };
+
+    const at = new Date(startsAt);
+    const taken = await db.consultation.count({ where: { startsAt: at, status: { in: ["REQUESTED", "CONFIRMED"] } } });
+    if (taken) return { ok: false, message: "That time has just been taken. Please choose another.", field: "slot" };
+
+    const code = randomBytes(6).toString("base64url");
+    await db.consultation.create({
+      data: {
+        code,
+        mode,
+        startsAt: at,
+        minutes: SESSION_MINUTES,
+        timeZone,
+        name,
+        email,
+        phone: phone || null,
+        occasion,
+        eventDate: eventDate || null,
+        budget: budget || null,
+        size: size || null,
+        preferences: preferences || null,
+        references: references || null,
+        followUpOf: followUpOf || null,
+      },
+    });
+    const when = writeSlot(startsAt, "Asia/Kolkata");
+    await notify("ENQUIRY", `Consultation: ${name}`, `${mode === "VIDEO" ? "Video" : "Phone"} · ${when.day}, ${when.time} IST · ${occasion}`, `/admin/enquiries?tab=consultations&open=${code}`);
+    return { ok: true, message: "Your consultation is booked.", data: { code } };
+  } catch (e) {
+    console.error("[shop] consultation", e);
+    return { ok: false, message: "Your consultation could not be booked. Please try again in a moment." };
+  }
+}
+
+// ── A stylist or makeup artist for an event (The Style, Beauty) ─────────────
+
+/**
+ * Requests a stylist, a makeup artist, or both, for an occasion in the customer's city. Every choice
+ * must be one the page offers; the person asked for must do that work. Nothing is priced here: the
+ * house sends a quotation (Admin → Enquiries → Event bookings), shown on the booking's own page.
+ */
+export async function requestEventBooking(form: FormData): Promise<Answer> {
+  try {
+    const kind = clean(form.get("kind"), 10) as EventKind;
+    const event = clean(form.get("event"), 40);
+    const eventDate = clean(form.get("eventDate"), 10);
+    const city = clean(form.get("city"), 60).replace(/\s+/g, " ");
+    const location = clean(form.get("location"), 10);
+    const address = clean(form.get("address"), 300);
+    const stylistSlug = clean(form.get("stylist"), 80);
+    const artistSlug = clean(form.get("artist"), 80);
+    const name = clean(form.get("name"), 120);
+    const email = clean(form.get("email"), 160).toLowerCase();
+    const phone = clean(form.get("phone"), 20);
+    const budget = clean(form.get("budget"), 60);
+    const brief = clean(form.get("brief"), 2000);
+
+    if (!(kind in EVENT_KINDS)) return { ok: false, message: "Please choose who you would like to book.", field: "kind" };
+    if (!(EVENTS as readonly string[]).includes(event)) return { ok: false, message: "Please choose the occasion.", field: "event" };
+    if (!isBookableDate(eventDate)) return { ok: false, message: "Please choose a date from a few days ahead, within the year.", field: "eventDate" };
+    if (city.length < 2) return { ok: false, message: "Please tell us the city.", field: "city" };
+    if (!LOCATIONS.some((l) => l.id === location)) return { ok: false, message: "Please choose where you would like to be dressed.", field: "location" };
+    const people = await getAllProfessionals();
+    const stylist = stylistSlug ? people.find((p) => p.slug === stylistSlug && doesStyling(p)) : undefined;
+    const artist = artistSlug ? people.find((p) => p.slug === artistSlug && doesMakeup(p)) : undefined;
+    if ((stylistSlug && !stylist) || (artistSlug && !artist)) return { ok: false, message: "Please choose from the people shown.", field: "pro" };
+    if (budget && !(EVENT_BUDGETS as readonly string[]).includes(budget)) return { ok: false, message: "Please choose a budget from the list.", field: "budget" };
+    if (!name) return { ok: false, message: "Please give your name.", field: "name" };
+    if (!EMAIL.test(email)) return { ok: false, message: "Please give an email address we can write to.", field: "email" };
+    if (!PHONE.test(phone)) return { ok: false, message: "Please give a phone or WhatsApp number, so the house can reach you before the day.", field: "phone" };
+
+    const code = randomBytes(6).toString("base64url");
+    await db.eventBooking.create({
+      data: {
+        code,
+        kind,
+        event,
+        eventDate,
+        city,
+        location,
+        address: address || null,
+        stylistSlug: kind !== "MAKEUP" && stylist ? stylist.slug : null,
+        artistSlug: kind !== "STYLIST" && artist ? artist.slug : null,
+        name,
+        email,
+        phone,
+        budget: budget || null,
+        brief: brief || null,
+      },
+    });
+    const who = [stylist?.name, artist?.name].filter(Boolean).join(" & ") || "the house to choose";
+    await notify("ENQUIRY", `${EVENT_KINDS[kind].label}: ${name}`, `${event} · ${city} · ${eventDate} · ${who}`, `/admin/enquiries?tab=events&open=${code}`);
+    return { ok: true, message: "Your request is with the house.", data: { code } };
+  } catch (e) {
+    console.error("[shop] event booking", e);
+    return { ok: false, message: "Your request could not be sent. Please try again in a moment." };
+  }
+}
+
+/** The customer accepts the house's quotation, from their booking's page (the code is the key). */
+export async function acceptQuotation(form: FormData): Promise<Answer> {
+  try {
+    const code = clean(form.get("code"), 20);
+    const b = await db.eventBooking.findUnique({ where: { code } });
+    if (!b) return { ok: false, message: "This booking could not be found." };
+    if (b.status !== "QUOTED" || b.quote == null) return { ok: false, message: "There is no quotation waiting to be accepted." };
+    await db.eventBooking.update({ where: { code }, data: { status: "ACCEPTED", acceptedAt: new Date() } });
+    await notify("ENQUIRY", `Quotation accepted: ${b.name}`, `${b.event} · ${b.city} · ${money(b.quote)}`, `/admin/enquiries?tab=events&open=${code}`);
+    refresh();
+    return { ok: true, message: "Thank you. The house will send the payment link for the advance, and your date is held." };
+  } catch (e) {
+    console.error("[shop] accept quotation", e);
+    return { ok: false, message: "That did not go through. Please try again in a moment." };
   }
 }
 

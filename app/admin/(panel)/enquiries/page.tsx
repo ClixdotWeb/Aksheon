@@ -14,6 +14,10 @@ import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { TableToolbar } from "@/components/admin/TableToolbar";
 import { Tabs } from "@/components/admin/Tabs";
 import { ButtonLink, card, EmptyState, eyebrow, StatusBadge } from "@/components/admin/ui";
+import { Consultations } from "./consultations";
+import { EventBookings } from "./events";
+import { istDate } from "@/lib/event-booking";
+import { upcomingSince } from "@/lib/consultation";
 import { addEnquiryNote, removeSubscribers, replyToEnquiry, setEnquiryStatus } from "./actions";
 
 export const instant = false;
@@ -22,22 +26,29 @@ export const metadata: Metadata = { title: "Enquiries" };
 export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/enquiries">) {
   await requireAdmin("enquiries");
   const sp = await searchParams;
-  const tab = sp.tab === "subscribers" ? "subscribers" : "messages";
+  const tab = sp.tab === "subscribers" ? "subscribers" : sp.tab === "consultations" ? "consultations" : sp.tab === "events" ? "events" : "messages";
   // Opening a new message reads it (before anything is counted or listed).
   if (tab === "messages" && typeof sp.open === "string") await db.enquiry.updateMany({ where: { id: sp.open, status: "NEW" }, data: { status: "READ" } });
-  const [fresh, subs] = await Promise.all([db.enquiry.count({ where: { status: "NEW" } }), db.subscriber.count({ where: { unsubscribed: false } })]);
+  const [fresh, subs, toConfirm, toAnswer] = await Promise.all([
+    db.enquiry.count({ where: { status: "NEW" } }),
+    db.subscriber.count({ where: { unsubscribed: false } }),
+    db.consultation.count({ where: { status: "REQUESTED", startsAt: { gte: upcomingSince() } } }),
+    db.eventBooking.count({ where: { status: { in: ["REQUESTED", "ACCEPTED"] }, eventDate: { gte: istDate(0) } } }),
+  ]);
   return (
     <>
-      <PageHeader title="Enquiries" subtitle="Appointment requests from the contact page (custom fit, styling, makeup…), and the readers of the house's letters." />
+      <PageHeader title="Enquiries" subtitle="Appointment requests from the contact page, online style consultations, stylists and makeup artists booked for events, and the readers of the house's letters." />
       <PageBody className="flex flex-col gap-6">
         <Tabs
           current={tab}
           tabs={[
             { id: "messages", label: "Messages", href: "/admin/enquiries", count: fresh },
+            { id: "consultations", label: "Consultations", href: "/admin/enquiries?tab=consultations", count: toConfirm },
+            { id: "events", label: "Event bookings", href: "/admin/enquiries?tab=events", count: toAnswer },
             { id: "subscribers", label: `Newsletter (${subs})`, href: "/admin/enquiries?tab=subscribers" },
           ]}
         />
-        {tab === "messages" ? <Messages sp={sp} /> : <Subscribers sp={sp} />}
+        {tab === "messages" ? <Messages sp={sp} /> : tab === "consultations" ? <Consultations sp={sp} /> : tab === "events" ? <EventBookings sp={sp} /> : <Subscribers sp={sp} />}
       </PageBody>
     </>
   );

@@ -57,3 +57,22 @@ export const ChatIcon = ({ className }: P) => (
     <path d="m2 16 1.2-3.6A7 7 0 1 1 6 15z" />
   </svg>
 );
+export const InstagramIcon = ({ className }: P) => (
+  <svg viewBox="0 0 20 20" {...base} className={className}>
+    <rect x="1.5" y="1.5" width="17" height="17" rx="5" />
+    <circle cx="10" cy="10" r="4" />
+    <circle cx="15" cy="5" r="0.6" fill="currentColor" stroke="none" />
+  </svg>
+);
+export const LinkedInIcon = ({ className }: P) => (
+  <svg viewBox="0 0 20 20" {...base} className={className}>
+    <rect x="1.5" y="1.5" width="17" height="17" rx="3" />
+    <path d="M6 8.5V14.5M6 5.6v.1M9.5 14.5V8.5M9.5 11.2c0-1.6 1-2.7 2.4-2.7s2.1 1 2.1 2.6v3.4" />
+  </svg>
+);
+export const MailIcon = ({ className }: P) => (
+  <svg viewBox="0 0 20 16" {...base} className={className}>
+    <rect x="1" y="1" width="18" height="14" rx="1" />
+    <path d="m1.5 1.8 8.5 7 8.5-7" />
+  </svg>
+);

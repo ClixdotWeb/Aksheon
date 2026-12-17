@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import type { Product } from "@/lib/types";
 import { checkEarlyOrder, earlyWindow, type EarlyOrderRequest } from "@/lib/early-order";
 import { DEFAULT_TIME_ZONE } from "@/lib/format";
+import { DatePicker } from "@/components/house/DatePicker";
 import { useSize } from "./SizeChoice";
 
 type Field = "neededBy" | "name" | "phone" | "email" | "note";
@@ -117,7 +118,30 @@ export function EarlyOrder({ product, qty }: { product: Product; qty: number }) 
             )}{" "}
             The atelier confirms each request before anything is charged.
           </p>
-          {field("neededBy", "Needed by", { type: "date", min: span.from, max: span.to, required: true })}
+          <div>
+            <label htmlFor={`${id}-neededBy`} className="label-caps text-[0.62rem] text-world-muted">
+              Needed by
+            </label>
+            <DatePicker
+              id={`${id}-neededBy`}
+              label="Needed by"
+              min={span.from}
+              max={span.to}
+              value={form.neededBy}
+              onChange={(v) => {
+                setForm((was) => ({ ...was, neededBy: v }));
+                if (wrong.neededBy) setWrong((was) => ({ ...was, neededBy: undefined }));
+              }}
+              invalid={Boolean(wrong.neededBy)}
+              describedBy={wrong.neededBy ? `${id}-neededBy-note` : undefined}
+              className="mt-2"
+            />
+            {wrong.neededBy && (
+              <p id={`${id}-neededBy-note`} className="mt-1.5 text-[0.8rem] text-world-text">
+                {wrong.neededBy}
+              </p>
+            )}
+          </div>
           <p className="-mt-4 text-[0.8rem] text-world-muted">
             Between {showDate(span.from)} and {showDate(span.to)}.
           </p>

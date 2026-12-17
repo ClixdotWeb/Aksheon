@@ -43,10 +43,15 @@ export function SalonHeading({ eyebrow, title, intro }: { eyebrow: string; title
   );
 }
 
-/** How it unfolds: numbered steps under a fine rule, as Custom Fit's "Made for one". */
-export function SalonSteps({ steps }: { steps: { title: string; body: string }[] }) {
+/**
+ * How it unfolds: numbered steps under a fine rule, as Custom Fit's "Made for one". A step with an
+ * href is a way in (its title underlines and a small arrow follows on hover); `action` closes the
+ * list with the invitation to begin, and `secondary` a quieter way beside it.
+ */
+export function SalonSteps({ steps, action, secondary }: { steps: { title: string; body: string; href?: string }[]; action?: Action; secondary?: Action }) {
   return (
-    // Phones: one compact row a step (number beside it, a hairline between). From sm: the large columns.
+    <>
+      {/* Phones: one compact row a step (number beside it, a hairline between). From sm: the large columns. */}
     <Reveal as="ol" threshold={0.1} className={`mt-10 grid sm:mt-16 sm:grid-cols-2 sm:gap-10 ${steps.length === 5 ? "lg:grid-cols-3 xl:grid-cols-5" : "lg:grid-cols-4"}`}>
       {steps.map((s, i) => (
         <li
@@ -55,13 +60,36 @@ export function SalonSteps({ steps }: { steps: { title: string; body: string }[]
           style={{ ["--rv-delay" as string]: `${i * 110}ms` }}
         >
           <span className="font-display text-[1.75rem] font-light leading-none text-world-accent sm:text-5xl">{String(i + 1).padStart(2, "0")}</span>
-          <div>
-            <h3 className="font-display text-[1.45rem] font-light leading-tight sm:mt-3 sm:text-3xl">{s.title}</h3>
-            <p className="mt-1 text-[0.9rem] leading-relaxed text-world-muted sm:mt-2 sm:text-[0.9375rem]">{s.body}</p>
-          </div>
+          {s.href ? (
+            <Link href={s.href} className="group block rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-world-accent">
+              <h3 className="font-display text-[1.45rem] font-light leading-tight decoration-world-accent decoration-1 underline-offset-[6px] group-hover:underline sm:mt-3 sm:text-3xl">
+                {s.title}
+                <span aria-hidden className="ml-2 inline-block text-[0.7em] text-world-accent transition-transform duration-500 group-hover:translate-x-1">→</span>
+              </h3>
+              <p className="mt-1 text-[0.9rem] leading-relaxed text-world-muted sm:mt-2 sm:text-[0.9375rem]">{s.body}</p>
+            </Link>
+          ) : (
+            <div>
+              <h3 className="font-display text-[1.45rem] font-light leading-tight sm:mt-3 sm:text-3xl">{s.title}</h3>
+              <p className="mt-1 text-[0.9rem] leading-relaxed text-world-muted sm:mt-2 sm:text-[0.9375rem]">{s.body}</p>
+            </div>
+          )}
         </li>
       ))}
     </Reveal>
+    {action && (
+      <Reveal className="mt-12 flex flex-wrap items-center justify-center gap-x-8 gap-y-5 sm:mt-16">
+        <Link href={action.href} className={`rv-rise ${solid} max-sm:w-full`}>
+          {action.label}
+        </Link>
+        {secondary && (
+          <Link href={secondary.href} className="rv-rise underline-link group text-[0.72rem] text-world-text [--rv-delay:120ms]">
+            {secondary.label}
+          </Link>
+        )}
+      </Reveal>
+    )}
+    </>
   );
 }
 

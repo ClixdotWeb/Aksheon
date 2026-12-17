@@ -822,3 +822,82 @@ model TryOnJob {
   @@index([personHash, garmentKey])
   @@index([visitor, createdAt])
 }
+
+/// An online style consultation, by video or phone (The Style, CLAUDE.md §6.1). Booked from
+/// /the-style/consultation; the customer follows it at /the-style/consultation/<code>.
+model Consultation {
+  id          String   @id @default(cuid())
+  /// The private code in the customer's link
+  code        String   @unique
+  /// REQUESTED | CONFIRMED | COMPLETED | CANCELLED
+  status      String   @default("REQUESTED")
+  /// VIDEO | PHONE
+  mode        String
+  startsAt    DateTime
+  minutes     Int      @default(45)
+  /// The customer's time zone (IANA), so their time is shown to them as they chose it
+  timeZone    String   @default("Asia/Kolkata")
+  name        String
+  email       String
+  phone       String?
+  /// The brief
+  occasion    String
+  eventDate   String?
+  budget      String?
+  size        String?
+  preferences String?
+  references  String?
+  /// Set by the house
+  stylistSlug String?
+  meetingUrl  String?
+  /// The stylist's curated edit: product slugs (JSON array), and a note to go with it
+  editSlugs   String?
+  editNote    String?
+  notes       String?
+  /// The consultation this one follows (its code)
+  followUpOf  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([startsAt])
+}
+
+/// A stylist, a makeup artist, or both, booked for an event in the customer's city (The Style,
+/// CLAUDE.md §6.2, §6.4). Requested from /the-style/personal-stylist or /the-style/makeup-artist; the house sends a
+/// quotation and the customer follows it at /the-style/bookings/<code>.
+model EventBooking {
+  id          String   @id @default(cuid())
+  /// The private code in the customer's link
+  code        String   @unique
+  /// STYLIST | MAKEUP | BOTH
+  kind        String
+  /// REQUESTED | QUOTED | ACCEPTED | CONFIRMED | COMPLETED | CANCELLED (lib/event-booking)
+  status      String   @default("REQUESTED")
+  event       String
+  /// YYYY-MM-DD
+  eventDate   String
+  city        String
+  /// HOME | VENUE | HOTEL | STUDIO
+  location    String
+  address     String?
+  /// Who the customer asked for (professional slugs); empty: the house chooses
+  stylistSlug String?
+  artistSlug  String?
+  name        String
+  email       String
+  phone       String
+  budget      String?
+  brief       String?
+  /// Set by the house: the quotation in whole rupees, the advance asked to confirm, and a note
+  quote       Int?
+  advance     Int?
+  quoteNote   String?
+  quotedAt    DateTime?
+  acceptedAt  DateTime?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([eventDate])
+  @@index([status])
+}

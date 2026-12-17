@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { requestAppointment } from "@/app/(house)/actions";
+import { DatePicker } from "@/components/house/DatePicker";
 
 const SUBJECTS = [
   { id: "styling", label: "Styling" },
@@ -24,7 +25,11 @@ export function Field({ id, label, optional, ...input }: { id: string; label: st
         {label}
         {optional && <span className="[letter-spacing:0.12em]"> (optional)</span>}
       </label>
-      <input id={id} name={id} required={!optional} className={field} {...input} />
+      {input.type === "date" ? (
+        <DatePicker id={id} name={id} label={label} min={input.min ? String(input.min) : undefined} max={input.max ? String(input.max) : undefined} fromToday />
+      ) : (
+        <input id={id} name={id} required={!optional} className={field} {...input} />
+      )}
     </div>
   );
 }

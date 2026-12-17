@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Professional } from "@/lib/types";
+import { doesStyling } from "@/lib/event-booking";
 import { formatINR } from "@/lib/format";
 import { Ornament } from "@/components/house/Ornament";
 import { ButtonLink } from "@/components/ui/Section";
@@ -44,7 +45,8 @@ export function ProfessionalProfile({ person }: { person: Professional }) {
 /** What matters when booking: experience, work, languages, base, fee; what they are known for; and Book. */
 export function ProfessionalDetails({ person }: { person: Professional }) {
   const first = person.name.split(" ")[0];
-  const book = `/contact?${new URLSearchParams({ about: person.type === "makeup_artist" ? "makeup" : "styling", with: person.name })}`;
+  // Their own booking: a stylist's at The Style, a makeup artist's at Beauty, with them chosen.
+  const book = `${doesStyling(person) ? "/the-style/personal-stylist" : "/the-style/makeup-artist"}?with=${encodeURIComponent(person.slug)}`;
   const details: [string, string][] = [
     ["Experience", person.experience ?? `${person.experienceYears} years`],
     ["Work", person.specialisations.join(" & ")],
@@ -84,7 +86,7 @@ export function ProfessionalDetails({ person }: { person: Professional }) {
           Begin with a consultation
         </ButtonLink>
       </div>
-      <p className="mt-5 max-w-[34rem] text-[0.88rem] leading-relaxed text-world-muted">Tell us the occasion, the date and the city: the house confirms {first}&rsquo;s availability and sends a quotation.</p>
+      <p className="mt-5 max-w-[34rem] text-[0.88rem] leading-relaxed text-world-muted">Tell us the occasion, the date and the city: the house confirms {first}&rsquo;s availability and sends a quotation within a working day.</p>
     </>
   );
 }
